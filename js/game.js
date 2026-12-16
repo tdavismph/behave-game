@@ -43,7 +43,7 @@
     try { return Object.assign(d, JSON.parse(localStorage.getItem(LS_SETTINGS) || "{}")); } catch (e) { return d; }
   }
   function saveSettings() { localStorage.setItem(LS_SETTINGS, JSON.stringify(settings)); }
-  function saveGame() { if (S) localStorage.setItem(LS_GAME, JSON.stringify(S)); }
+  function saveGame() { if (S) { S.savedAt = Date.now(); localStorage.setItem(LS_GAME, JSON.stringify(S)); } }
 
   // British/American spelling: "[colour|color]" -> one of the two.
   function sp(text) {
@@ -311,6 +311,7 @@
     const ms = Date.now() - S.startTime - (S.pausedMs || 0);
     const m = Math.floor(ms / 60000), s = Math.floor((ms % 60000) / 1000);
     $("#timer").textContent = `${t("elapsed")} ${m}:${String(s).padStart(2, "0")}`;
+    if (S.winner == null && $("#setup").classList.contains("hidden")) saveGame(); // keeps the saved clock current
   }
   setInterval(tickTimer, 1000);
 
@@ -449,17 +450,28 @@
       }
       await moveBy(i, n);
       if (S.winner != null) return finishGame();
+      S.pending = true; saveGame(); // the card for this square is still owed (survives a page refresh)
       await sleep(LAND_PAUSE_MS); // let everyone see where the pawn landed before the card covers the board
-      const sq = S.squares[pl.pos];
-      if (sq.type === "K") await knowledgeCard(i);
-      else if (sq.type === "F") await friendsCard(i);
-      else if (sq.type === "X") await fauxPasCard(i);
-      else if (sq.type === "E") await experiment(i, sq.exp);
-      if (S.winner != null) return finishGame();
-      await endTurn();
+      await playSquare(i);
     } finally { busy = false; }
   }
+  async function playSquare(i) {
+    const sq = S.squares[S.players[i].pos];
+    if (sq.type === "K") await knowledgeCard(i);
+    else if (sq.type === "F") await friendsCard(i);
+    else if (sq.type === "X") await fauxPasCard(i);
+    else if (sq.type === "E") await experiment(i, sq.exp);
+    if (S.winner != null) return finishGame();
+    await endTurn();
+  }
+  // After a refresh in the middle of a card: show a (new) card for the square the player is standing on.
+  async function resumePending() {
+    if (!S || !S.pending || busy) return;
+    busy = true;
+    try { clearAnswered(); await sleep(800); await playSquare(S.turn); } finally { busy = false; }
+  }
   async function endTurn() {
+    S.pending = false;
     clearAnswered();
     S.turn = (S.turn + 1) % S.players.length;
     renderPawns(); renderPanel(); saveGame();
@@ -467,7 +479,7 @@
   }
   async function checkTime() {
     if (!settings.timeLimit || S.timeDeclared) return;
-    if (Date.now() - S.startTime < settings.timeLimit * 60000) return;
+    if (Date.now() - S.startTime - (S.pausedMs || 0) < settings.timeLimit * 60000) return;
     S.timeDeclared = true;
     const leader = S.players.map((p, k) => k).sort((a, b) => S.players[b].pos - S.players[a].pos)[0];
     const r = await show(`<h2>⏰</h2><p>${t("timeUp", { min: settings.timeLimit, name: pname(leader) })}</p>`,
@@ -726,7 +738,7 @@
     $("#optTime").onchange = (e) => { settings.timeLimit = Math.max(0, +e.target.value || 0); saveSettings(); };
     $("#resetDeck").onclick = () => { localStorage.removeItem(LS_USED); };
     $("#startbtn").onclick = startGame;
-    const rs = $("#resume"); if (rs) rs.onclick = () => { S = JSON.parse(saved); enterGame(); };
+    const rs = $("#resume"); if (rs) rs.onclick = () => resumeSaved(saved);
   }
   function startGame() {
     const pls = settings.players.map((p, k) => ({
@@ -736,6 +748,13 @@
     }));
     S = { players: pls, turn: 0, squares: buildSquares(settings.experiments), startTime: Date.now(), drawn: [], kHistory: [], winner: null, answered: {} };
     saveGame(); enterGame();
+  }
+  function resumeSaved(saved) {
+    try { S = JSON.parse(saved); } catch (e) { S = null; }
+    if (!S || !S.players || S.winner != null) { S = null; localStorage.removeItem(LS_GAME); return false; }
+    // do not count the time the page was closed against the time limit
+    if (S.savedAt) S.pausedMs = (S.pausedMs || 0) + Math.max(0, Date.now() - S.savedAt);
+    enterGame(); resumePending(); return true;
   }
   function enterGame() {
     $("#setup").classList.add("hidden"); $("#game").classList.remove("hidden");
@@ -751,7 +770,9 @@
       const r = await show(`<h2>${t("confirmQuit")}</h2>`, [{ label: t("endGame"), value: "end" }, { label: t("close"), value: "close", cls: "primary" }]);
       if (r === "end") { localStorage.removeItem(LS_GAME); S = null; showSetup(); }
     });
-    showSetup();
+    // A refresh in the middle of a game goes straight back to the game.
+    const saved = localStorage.getItem(LS_GAME);
+    if (!(saved && resumeSaved(saved))) showSetup();
   });
   // exposed for testing
   window.__behave = { get state() { return S; }, render: () => { renderSteps(); renderPawns(); renderPanel(); },

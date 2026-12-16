@@ -23,7 +23,7 @@ window.I18N.es = {
     credit: "Creado por Tom Davis, MPH, y Claude Fable 5.2",
     nag1: "Ejem, te toca girar la ruleta ...",
     nag2: "¿Te explico cómo funciona la ruleta?",
-    nag3: "De verdad que no es tan difícil: pulsa la ruleta de arriba. Púlsala. PÚLSALA.",
+    nag3: "De verdad que no es tan difícil: pulsa la ruleta de arriba. Púlsala. ¡PÚLSALA! ¡Échale ganas de verdad! ¡¡Venga, que tú puedes!!",
     nag4: "¿¿Tengo que llamar a una ambulancia?? ¿¿Te está dando un ictus???",
     betIntro: "Cómo funcionan las apuestas: antes de ver las opciones, indica cuánta confianza tienes apostando 1, 2 o 3 casillas. Si aciertas, avanzas 1 casilla más tu apuesta. Si fallas, retrocedes lo apostado. Apuesta alto solo cuando lo sepas de verdad.",
     betPrompt: "¿Cuánta confianza tienes? Apuesta antes de ver las opciones.", betN: "Apostar {n}",

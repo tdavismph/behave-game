@@ -23,7 +23,7 @@ window.I18N.ro = {
     credit: "Creat de Tom Davis, MPH, și Claude Fable 5.2",
     nag1: "Ăăă, e rândul tău să învârți ...",
     nag2: "Să-ți explic cum funcționează roata?",
-    nag3: "Chiar nu e așa de greu: apasă pe roata de sus. Apasă. APASĂ.",
+    nag3: "Chiar nu e așa de greu: apasă pe roata de sus. Apasă. APASĂ! Pune tot sufletul! Hai, că poți!!",
     nag4: "Trebuie să chem o ambulanță?? Faci un accident vascular???",
     betIntro: "Cum funcționează pariul: înainte să vezi variantele de răspuns, arăți cât de sigur ești pariind 1, 2 sau 3 căsuțe. Dacă răspunzi corect, avansezi 1 căsuță plus pariul. Dacă greșești, te întorci cu cât ai pariat. Pariază mult doar când știi cu adevărat.",
     betPrompt: "Cât de sigur ești? Pariază înainte să vezi variantele.", betN: "Pariază {n}",

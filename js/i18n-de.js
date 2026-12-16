@@ -23,7 +23,7 @@ window.I18N.de = {
     credit: "Entwickelt von Tom Davis, MPH, und Claude Fable 5.2",
     nag1: "Ähm, du bist mit Drehen dran ...",
     nag2: "Soll ich erklären, wie der Drehpfeil funktioniert?",
-    nag3: "Es ist wirklich nicht so schwer: Klick einfach auf den Drehpfeil oben. Klick drauf. KLICK DRAUF.",
+    nag3: "Es ist wirklich nicht so schwer: Klick einfach auf den Drehpfeil oben. Klick drauf. KLICK DRAUF! Leg dich richtig ins Zeug! Komm schon, du schaffst das!!",
     nag4: "Muss ich einen Krankenwagen rufen?? Hast du einen Schlaganfall???",
     betIntro: "So funktioniert das Wetten: Bevor du die Antwortmöglichkeiten siehst, gibst du an, wie sicher du bist, indem du 1, 2 oder 3 Felder setzt. Bei richtiger Antwort rückst du 1 Feld plus deinen Einsatz vor. Bei falscher Antwort gehst du um deinen Einsatz zurück. Setze nur hoch, wenn du es wirklich weißt.",
     betPrompt: "Wie sicher bist du? Setze, bevor du die Antworten siehst.", betN: "{n} setzen",

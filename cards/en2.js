@@ -10,7 +10,7 @@ window.CARDS.push(
 { id:"k077", t:"K", q:"Who coined the term 'halo effect', after noticing that officers who rated a soldier highly on one trait tended to rate that soldier highly on all of them?",
   opts:["Edward Thorndike","Sigmund Freud","Carl Jung","Ivan Pavlov"], a:0,
   exp:"One good impression spills over into unrelated judgements.", src:"Thorndike (1920)" },
-{ id:"k078", t:"K", q:"A fair roulette wheel has landed on red five times in a row. On the next spin, black is:",
+{ id:"k078", t:"K", img:true, q:"A fair roulette wheel has landed on red five times in a row. On the next spin, black is:",
   opts:["Exactly as likely as on any other spin","More likely, because it is 'due'","Less likely, because red is 'hot'","Impossible"], a:0,
   exp:"The gambler's fallacy: the wheel has no memory.", src:"Tversky & Kahneman (1971)" },
 { id:"k079", t:"K", q:"In 1913 at the Monte Carlo Casino, gamblers lost fortunes betting against a streak. How many times in a row did black come up?",

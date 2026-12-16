@@ -83,7 +83,9 @@
   }
   function usedSet() { try { return new Set(JSON.parse(localStorage.getItem(LS_USED) || "[]")); } catch (e) { return new Set(); } }
   function markUsed(id) { const u = usedSet(); u.add(id); localStorage.setItem(LS_USED, JSON.stringify([...u])); }
+  let forceCard = null; // test hook: id of the next card to draw
   function drawCard(type) {
+    if (forceCard) { const f = allCards().find((c) => c.id === forceCard); forceCard = null; if (f) return f; }
     const used = usedSet();
     const inGame = new Set(S.drawn);
     let useSpicy = settings.spicy > 0 && (type === "K" || type === "F") && Math.random() < SPICY_SHARE;
@@ -111,7 +113,8 @@
     if (typeof card.img === "string") file = card.img.replace(/\.png$/, ".jpg");
     else if (card.img || card.t === "X") file = card.id + ".jpg";
     if (!file) return "";
-    return `<div class="cardimg"><img src="images/cards/${file}?v=${IMG_V}" alt="" onerror="this.parentNode.remove()"></div>`;
+    // Knowledge cards get a small picture on the right with the question wrapping round it
+    return `<div class="cardimg${card.t === "K" ? " side" : ""}"><img src="images/cards/${file}?v=${IMG_V}" alt="" onerror="this.parentNode.remove()"></div>`;
   }
   let curExp = null; // experiment currently being played, for its picture
 
@@ -978,5 +981,5 @@
   });
   // exposed for testing
   window.__behave = { get state() { return S; }, render: () => { renderSteps(); renderPawns(); renderPanel(); },
-    test: { K: () => knowledgeCard(S.turn), F: () => friendsCard(S.turn), X: () => fauxPasCard(S.turn), E: (k) => experiment(S.turn, k) }, settings, t, drawCard: (ty) => drawCard(ty) };
+    test: { K: (id) => { forceCard = id || null; return knowledgeCard(S.turn); }, F: () => friendsCard(S.turn), X: () => fauxPasCard(S.turn), E: (k) => experiment(S.turn, k) }, settings, t, drawCard: (ty) => drawCard(ty) };
 })();

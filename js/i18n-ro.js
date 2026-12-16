@@ -76,5 +76,5 @@ window.I18N.ro = {
   infoTime: "După acest număr de minute, jocul declară câștigător pe cel mai avansat jucător. Poți accepta sau continua până la final. 0 = fără limită.",
   infoReset: "Jocul ține minte ce cărți ați văzut, ca să nu se repete până nu se termină pachetul (cam 5 jocuri). Acest buton șterge istoricul.",
   infoPlayers: "Alege între 1 și 4 jucători. Fiecare alege un pion și un nume. Cu 1 jucător, jocul ține scorul: 10 puncte pentru fiecare răspuns corect, plus sau minus 5 pentru fiecare căsuță pariată, minus 5 pentru fiecare gafă și un bonus pentru a ajunge la final din puține învârtiri. Cărțile Cunoaște-ți prietenii și experimentele care au nevoie de alți oameni sunt omise.",
-  infoSkip: "La cărțile Cunoaște-ți prietenii, fiecare jucător poate sări peste cel mult 2 cărți pe joc. Nimeni nu se mișcă, iar tura se încheie."
+  infoSkip: "La cărțile Cunoaște-ți prietenii, fiecare jucător poate sări peste cel mult 2 cărți pe joc. Se trage altă carte în locul ei."
 };

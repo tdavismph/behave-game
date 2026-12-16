@@ -21,7 +21,7 @@
     { id: "pvalue", emoji: "📉", name: { en: "p = 0.049", es: "p = 0,049", de: "p = 0,049", ro: "p = 0,049" } }
   ];
   const EXPERIMENTS = ["ultimatum", "pd", "marshmallow", "bystander", "helpless", "replication", "placebo"];
-  const IMG_V = 2;                   // raise when a card picture is replaced, so browsers fetch the new one
+  const IMG_V = 3;                   // raise when a card picture is replaced, so browsers fetch the new one
   const STEP_MS = 420;               // time a pawn takes per square when it moves
   const LAND_PAUSE_MS = 2000;        // pause between landing on a square and showing its card
   const SPICY_SHARE = 0.25;          // share of K/F draws taken from the spicy pool when spicy > 0
@@ -594,7 +594,7 @@
     const go = await show(qHtml(`<p>${t("subjectFirst", { name: pname(subject) })} ${mode === "group" ? t("groupPredict", { name: pname(subject) }) : t("privatePredict")}</p>`),
       [{ label: t("continue"), value: "go", cls: "primary" }].concat(S.players[subject].skips > 0 ?
         [{ label: t("skipLeft", { n: S.players[subject].skips }), value: "skip", cls: "ghost" }] : []));
-    if (go === "skip") { S.players[subject].skips--; saveGame(); return; }
+    if (go === "skip") { S.players[subject].skips--; renderPanel(); saveGame(); return friendsCard(subject); } // a skip draws a replacement card
     const options = friendOptions(c, subject);
     const actual = await collectPrivate(subject, qHtml(), options);
     let insight = null;

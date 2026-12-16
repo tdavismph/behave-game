@@ -76,5 +76,5 @@ window.I18N.de = {
   infoTime: "Nach so vielen Minuten erklärt das Spiel die am weitesten vorne liegende Person zum Sieger. Man kann annehmen oder bis zum Ziel weiterspielen. 0 = kein Limit.",
   infoReset: "Das Spiel merkt sich gesehene Karten, damit sie sich erst wiederholen, wenn der Stapel aufgebraucht ist (etwa 5 Spiele). Diese Taste löscht den Verlauf.",
   infoPlayers: "Wähle 1 bis 4 Spieler. Jeder wählt eine Figur und einen Namen. Mit 1 Spieler zählt das Spiel Punkte: 10 pro richtiger Antwort, plus oder minus 5 pro gesetztem Feld, minus 5 pro Fauxpas und ein Bonus, wenn das Ziel mit wenigen Drehungen erreicht wird. Kenne-deine-Freunde-Karten und Experimente, die andere Personen brauchen, entfallen.",
-  infoSkip: "Bei Kenne-deine-Freunde-Karten darf jeder pro Spiel bis zu 2 Karten überspringen. Niemand bewegt sich, und der Zug endet."
+  infoSkip: "Bei Kenne-deine-Freunde-Karten darf jeder pro Spiel bis zu 2 Karten überspringen. Stattdessen wird eine neue Karte gezogen."
 };

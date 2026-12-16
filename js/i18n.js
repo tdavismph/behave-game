@@ -38,7 +38,7 @@ window.I18N = {
     typeX: "Faux Pas",
     typeE: "Experiment",
     skip: "Skip card (no penalty)",
-    skipLeft: "Skip this card ({n} skips left)",
+    skipLeft: "Skip and draw another card ({n} skips left)",
     continue: "Continue",
     correct: "Correct.",
     wrong: "Incorrect.",
@@ -160,6 +160,6 @@ window.I18N = {
     infoTime: "When this many minutes have passed, the game names the player furthest along as the winner. You can accept that or keep playing to the finish. Set 0 for no time limit.",
     infoReset: "The game remembers which cards you have seen, so cards do not repeat until the deck runs out (about 5 games). This button forgets that history so all cards can come up again.",
     infoPlayers: "Choose 1 to 4 players. Each player picks a pawn and a name. With 1 player the game keeps score: 10 points per correct answer, plus or minus 5 per square bet, minus 5 per faux pas, and a bonus for reaching the end in few spins. Know Your Friends cards and the experiments that need other people are left out.",
-    infoSkip: "On Know Your Friends cards, each player may skip up to 2 cards per game. Nobody moves and the turn ends."
+    infoSkip: "On Know Your Friends cards, each player may skip up to 2 cards per game. A new card is drawn in its place."
   }
 };

@@ -76,5 +76,5 @@ window.I18N.es = {
   infoTime: "Cuando pasen estos minutos, el juego nombra ganador a quien vaya más adelantado. Puedes aceptarlo o seguir jugando hasta el final. 0 = sin límite.",
   infoReset: "El juego recuerda qué cartas habéis visto para que no se repitan hasta agotar la baraja (unas 5 partidas). Este botón borra ese historial.",
   infoPlayers: "Elige de 1 a 4 jugadores. Cada uno elige ficha y nombre. Con 1 jugador el juego lleva la puntuación: 10 puntos por acierto, más o menos 5 por casilla apostada, menos 5 por metedura de pata y una bonificación por llegar al final en pocas tiradas. Se omiten las cartas de Conoce a tus amigos y los experimentos que necesitan a otras personas.",
-  infoSkip: "En las cartas de Conoce a tus amigos, cada jugador puede saltar hasta 2 cartas por partida. Nadie se mueve y termina el turno."
+  infoSkip: "En las cartas de Conoce a tus amigos, cada jugador puede saltar hasta 2 cartas por partida. Se saca otra carta en su lugar."
 };

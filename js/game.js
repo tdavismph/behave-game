@@ -42,7 +42,9 @@
   function loadSettings() {
     const d = { lang: "en", spelling: "UK", spicy: 0, experiments: true, betting: true, shuffle: true, timeLimit: 45,
       players: [{ name: "", pawn: "rat_coat" }, { name: "", pawn: "brain" }, { name: "", pawn: "bell" }, { name: "", pawn: "whoopee" }] };
-    try { return Object.assign(d, JSON.parse(localStorage.getItem(LS_SETTINGS) || "{}")); } catch (e) { return d; }
+    try { Object.assign(d, JSON.parse(localStorage.getItem(LS_SETTINGS) || "{}")); } catch (e) {}
+    d.experiments = d.experiments === true ? 1 : (+d.experiments || 0); // 0 none, 1 some, 2 lots (older saves stored true/false)
+    return d;
   }
   function saveSettings() { localStorage.setItem(LS_SETTINGS, JSON.stringify(settings)); }
   function saveGame() { if (S) { S.savedAt = Date.now(); localStorage.setItem(LS_GAME, JSON.stringify(S)); } }
@@ -115,11 +117,13 @@
   // ---------- board ----------
   const SOLO_EXPERIMENTS = ["placebo", "replication", "helpless"]; // experiments that work with one player
   function buildSquares(experimentsOn, solo) {
-    // 48 playable squares: 31 K, 10 F, 5 X, 2 E (E becomes K when experiments are off)
-    let types = [].concat(Array(31).fill("K"), Array(10).fill("F"), Array(5).fill("X"), Array(2).fill("E"));
+    // 48 playable squares: 10 F, 5 X, E by setting (none 0, some 3, lots 7; one-player 2 and 4), the rest K
+    const level = experimentsOn === true ? 1 : (+experimentsOn || 0);
+    const nE = [0, solo ? 2 : 3, solo ? 4 : 7][level];
+    let types = [].concat(Array(33 - nE).fill("K"), Array(10).fill("F"), Array(5).fill("X"), Array(nE).fill("E"));
     // spread types: try shuffles until no two X or E are adjacent and no F triples
     let best = null;
-    for (let tries = 0; tries < 500; tries++) {
+    for (let tries = 0; tries < 6000; tries++) {
       const s = shuffle(types);
       let ok = true;
       for (let i = 1; i < s.length; i++) {
@@ -129,7 +133,6 @@
       if (ok) { best = s; break; }
     }
     best = best || shuffle(types);
-    if (!experimentsOn) best = best.map((x) => (x === "E" ? "K" : x));
     if (solo) best = best.map((x) => (x === "F" ? "K" : x)); // nobody to predict in a one-player game
     const exps = shuffle(solo ? SOLO_EXPERIMENTS : EXPERIMENTS);
     let ei = 0;
@@ -792,7 +795,8 @@
             <button class="segb ${settings.spelling === "US" ? "on" : ""}" data-sp="US">${t("american")}</button></div>` : ""}
           <label>${t("spicy")}${info("infoSpicy")}</label>
           <div class="seg">${[0, 1, 2, 3].map((v) => `<button class="segb ${settings.spicy === v ? "on" : ""}" data-spicy="${v}">${"🌶".repeat(v) || "🚫"} ${t("spicy" + v)}</button>`).join("")}</div>
-          <label class="chk"><input type="checkbox" id="optExp" ${settings.experiments ? "checked" : ""}> ${t("experiments")}${info("infoExperiments")}</label>
+          <label>${t("experiments")}${info("infoExperiments")}</label>
+          <div class="seg">${[0, 1, 2].map((v) => `<button class="segb ${settings.experiments === v ? "on" : ""}" data-exp="${v}">${t("exp" + v)}</button>`).join("")}</div>
           <label class="chk"><input type="checkbox" id="optBet" ${settings.betting ? "checked" : ""}> ${t("betting")}${info("infoBetting")}</label>
           <label class="chk"><input type="checkbox" id="optShuf" ${settings.shuffle ? "checked" : ""}> ${t("shuffle")}${info("infoShuffle")}</label>
           <label>${t("timeLimit")} <input type="number" id="optTime" min="0" max="240" value="${settings.timeLimit}">${info("infoTime")}</label>
@@ -830,7 +834,7 @@
     });
     el.querySelectorAll(".rm").forEach((b) => b.onclick = () => { settings.players.splice(+b.dataset.k, 1); rerender(); });
     const add = $("#addpl"); if (add) add.onclick = () => { settings.players.push({ name: "", pawn: PAWNS[settings.players.length + 3].id }); rerender(); };
-    $("#optExp").onchange = (e) => { settings.experiments = e.target.checked; saveSettings(); };
+    el.querySelectorAll("[data-exp]").forEach((b) => b.onclick = () => { settings.experiments = +b.dataset.exp; rerender(); });
     $("#optBet").onchange = (e) => { settings.betting = e.target.checked; saveSettings(); };
     $("#optShuf").onchange = (e) => { settings.shuffle = e.target.checked; saveSettings(); };
     $("#optTime").onchange = (e) => { settings.timeLimit = Math.max(0, +e.target.value || 0); saveSettings(); };

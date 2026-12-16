@@ -14,6 +14,8 @@ window.I18N.ro = {
   moveForward: "{name} avansează {n}.", moveBack: "{name} se întoarce {n}.", noMove: "Nicio mutare.",
   source: "Sursa", researchBtn: "Ce spune cercetarea?", hideResearch: "Ascunde cercetarea",
   pause: "Pauză", quit: "Ieșire", paused: "Joc în pauză", pausedText: "Ceasul este oprit. Nu se pierde nimic.", resumeGame: "Continuă", quitText: "Asta încheie jocul pentru toți și nu poate fi anulat.", quitYes: "Da, închide jocul", quitNo: "Nu, continuăm",
+    points: "{n} pct.", soloCorrect: "Răspunsuri corecte", soloFaux: "Gafe comise", soloSpins: "Învârtiri", soloCards: "Puncte din cărți", soloBonus: "Bonus pentru final rapid", soloTotal: "Scor total", soloBest: "Cel mai bun scor al tău pe acest dispozitiv", soloNewBest: "record nou",
+    lhTextSolo: "{name} rămâne blocat aici și poate pleca doar dacă dă 6. Nu e nimeni care să vină în ajutor.",
     betIntro: "Cum funcționează pariul: înainte să vezi variantele de răspuns, arăți cât de sigur ești pariind 1, 2 sau 3 căsuțe. Dacă răspunzi corect, avansezi 1 căsuță plus pariul. Dacă greșești, te întorci cu cât ai pariat. Pariază mult doar când știi cu adevărat.",
     betPrompt: "Cât de sigur ești? Pariază înainte să vezi variantele.", betN: "Pariază {n}",
   betRule: "Corect: avansezi 1 + pariul. Greșit: te întorci cât ai pariat.",
@@ -73,6 +75,6 @@ window.I18N.ro = {
   infoShuffle: "Când tableta este oglindită pe un televizor, ceilalți ar putea vedea unde se atinge. Cu această opțiune, butoanele pentru răspunsuri private apar de fiecare dată în altă ordine.",
   infoTime: "După acest număr de minute, jocul declară câștigător pe cel mai avansat jucător. Poți accepta sau continua până la final. 0 = fără limită.",
   infoReset: "Jocul ține minte ce cărți ați văzut, ca să nu se repete până nu se termină pachetul (cam 5 jocuri). Acest buton șterge istoricul.",
-  infoPlayers: "Alege 2, 3 sau 4 jucători. Fiecare alege un pion și un nume; jocul se adresează fiecăruia pe nume.",
+  infoPlayers: "Alege între 1 și 4 jucători. Fiecare alege un pion și un nume. Cu 1 jucător, jocul ține scorul: 10 puncte pentru fiecare răspuns corect, plus sau minus 5 pentru fiecare căsuță pariată, minus 5 pentru fiecare gafă și un bonus pentru a ajunge la final din puține învârtiri. Cărțile Cunoaște-ți prietenii și experimentele care au nevoie de alți oameni sunt omise.",
   infoSkip: "La cărțile Cunoaște-ți prietenii, fiecare jucător poate sări peste cel mult 2 cărți pe joc. Nimeni nu se mișcă, iar tura se încheie."
 };

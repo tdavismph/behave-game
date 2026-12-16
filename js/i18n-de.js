@@ -14,6 +14,8 @@ window.I18N.de = {
   moveForward: "{name} rückt {n} vor.", moveBack: "{name} geht {n} zurück.", noMove: "Keine Bewegung.",
   source: "Quelle", researchBtn: "Was sagt die Forschung?", hideResearch: "Forschung ausblenden",
   pause: "Pause", quit: "Beenden", paused: "Spiel pausiert", pausedText: "Die Uhr ist angehalten. Nichts geht verloren.", resumeGame: "Weiter", quitText: "Das beendet das Spiel für alle und lässt sich nicht rückgängig machen.", quitYes: "Ja, Spiel beenden", quitNo: "Nein, weiterspielen",
+    points: "{n} Pkt.", soloCorrect: "Richtige Antworten", soloFaux: "Begangene Fauxpas", soloSpins: "Drehungen", soloCards: "Punkte aus Karten", soloBonus: "Bonus für schnelles Ankommen", soloTotal: "Gesamtpunktzahl", soloBest: "Deine Bestleistung auf diesem Gerät", soloNewBest: "neuer Rekord",
+    lhTextSolo: "{name} sitzt hier fest und kommt nur mit einer 6 frei. Es ist niemand da, der zur Rettung kommt.",
     betIntro: "So funktioniert das Wetten: Bevor du die Antwortmöglichkeiten siehst, gibst du an, wie sicher du bist, indem du 1, 2 oder 3 Felder setzt. Bei richtiger Antwort rückst du 1 Feld plus deinen Einsatz vor. Bei falscher Antwort gehst du um deinen Einsatz zurück. Setze nur hoch, wenn du es wirklich weißt.",
     betPrompt: "Wie sicher bist du? Setze, bevor du die Antworten siehst.", betN: "{n} setzen",
   betRule: "Richtig: 1 + Einsatz vor. Falsch: Einsatz zurück.",
@@ -73,6 +75,6 @@ window.I18N.de = {
   infoShuffle: "Wird das Tablet auf einen Fernseher gespiegelt, könnten andere sehen, wohin getippt wird. Ist dies an, erscheinen die Tasten für geheime Antworten jedes Mal in zufälliger Reihenfolge.",
   infoTime: "Nach so vielen Minuten erklärt das Spiel die am weitesten vorne liegende Person zum Sieger. Man kann annehmen oder bis zum Ziel weiterspielen. 0 = kein Limit.",
   infoReset: "Das Spiel merkt sich gesehene Karten, damit sie sich erst wiederholen, wenn der Stapel aufgebraucht ist (etwa 5 Spiele). Diese Taste löscht den Verlauf.",
-  infoPlayers: "Wähle 2, 3 oder 4 Spieler. Jeder wählt eine Figur und einen Namen; das Spiel spricht alle mit Namen an.",
+  infoPlayers: "Wähle 1 bis 4 Spieler. Jeder wählt eine Figur und einen Namen. Mit 1 Spieler zählt das Spiel Punkte: 10 pro richtiger Antwort, plus oder minus 5 pro gesetztem Feld, minus 5 pro Fauxpas und ein Bonus, wenn das Ziel mit wenigen Drehungen erreicht wird. Kenne-deine-Freunde-Karten und Experimente, die andere Personen brauchen, entfallen.",
   infoSkip: "Bei Kenne-deine-Freunde-Karten darf jeder pro Spiel bis zu 2 Karten überspringen. Niemand bewegt sich, und der Zug endet."
 };

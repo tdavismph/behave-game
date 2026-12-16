@@ -51,6 +51,8 @@ window.I18N = {
     hideResearch: "Hide research",
     // betting
     pause: "Pause", quit: "Quit", paused: "Game paused", pausedText: "The clock is stopped. Nothing is lost.", resumeGame: "Resume", quitText: "This ends the game for everyone and cannot be undone.", quitYes: "Yes, quit the game", quitNo: "No, keep playing",
+    points: "{n} pts", soloCorrect: "Correct answers", soloFaux: "Faux pas committed", soloSpins: "Spins taken", soloCards: "Points from cards", soloBonus: "Bonus for finishing quickly", soloTotal: "Total score", soloBest: "Your best score on this device", soloNewBest: "new best",
+    lhTextSolo: "{name} is stuck here and can leave only by spinning a 6. There is nobody to come to the rescue.",
     betIntro: "How betting works: before you see the answer options, say how sure you are by betting 1, 2 or 3 squares. If you answer correctly you move forward 1 square plus your bet. If you answer wrongly you move back by your bet. Bet high only when you really know.",
     betPrompt: "How confident are you? Bet before you see the options.",
     betN: "Bet {n}",
@@ -157,7 +159,7 @@ window.I18N = {
     infoShuffle: "When the tablet is mirrored to a TV, others could see where a finger taps. With this on, the buttons for private answers appear in a different random order each time, so the position gives nothing away.",
     infoTime: "When this many minutes have passed, the game names the player furthest along as the winner. You can accept that or keep playing to the finish. Set 0 for no time limit.",
     infoReset: "The game remembers which cards you have seen, so cards do not repeat until the deck runs out (about 5 games). This button forgets that history so all cards can come up again.",
-    infoPlayers: "Choose 2, 3 or 4 players. Each player picks a pawn and a name; the game addresses players by name.",
+    infoPlayers: "Choose 1 to 4 players. Each player picks a pawn and a name. With 1 player the game keeps score: 10 points per correct answer, plus or minus 5 per square bet, minus 5 per faux pas, and a bonus for reaching the end in few spins. Know Your Friends cards and the experiments that need other people are left out.",
     infoSkip: "On Know Your Friends cards, each player may skip up to 2 cards per game. Nobody moves and the turn ends."
   }
 };

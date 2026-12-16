@@ -24,7 +24,7 @@
   const STEP_MS = 420;               // time a pawn takes per square when it moves
   const LAND_PAUSE_MS = 2000;        // pause between landing on a square and showing its card
   const SPICY_SHARE = 0.25;          // share of K/F draws taken from the spicy pool when spicy > 0
-  const LS_GAME = "behave_game_v1", LS_USED = "behave_used_v1", LS_SETTINGS = "behave_settings_v1";
+  const LS_GAME = "behave_game_v1", LS_USED = "behave_used_v1", LS_SETTINGS = "behave_settings_v1", LS_BEST = "behave_solo_best_v1";
 
   // ---------- state ----------
   let S = null;          // game state (saved)
@@ -112,7 +112,8 @@
   let curExp = null; // experiment currently being played, for its picture
 
   // ---------- board ----------
-  function buildSquares(experimentsOn) {
+  const SOLO_EXPERIMENTS = ["placebo", "replication", "helpless"]; // experiments that work with one player
+  function buildSquares(experimentsOn, solo) {
     // 48 playable squares: 31 K, 10 F, 5 X, 2 E (E becomes K when experiments are off)
     let types = [].concat(Array(31).fill("K"), Array(10).fill("F"), Array(5).fill("X"), Array(2).fill("E"));
     // spread types: try shuffles until no two X or E are adjacent and no F triples
@@ -128,7 +129,8 @@
     }
     best = best || shuffle(types);
     if (!experimentsOn) best = best.map((x) => (x === "E" ? "K" : x));
-    const exps = shuffle(EXPERIMENTS);
+    if (solo) best = best.map((x) => (x === "F" ? "K" : x)); // nobody to predict in a one-player game
+    const exps = shuffle(solo ? SOLO_EXPERIMENTS : EXPERIMENTS);
     let ei = 0;
     const sq = [{ type: "S" }];
     best.forEach((ty) => sq.push(ty === "E" ? { type: "E", exp: exps[ei++ % exps.length] } : { type: ty }));
@@ -296,7 +298,7 @@
         <span class="marker ${S.answered && S.answered[i] ? "green" : ""}"></span>
         ${pawnHtml(pl, 40)}
         <span class="plname">${esc(pl.name)}</span>
-        <span class="plpos">${pl.pos}/${N_SQUARES - 1}</span>
+        <span class="plpos">${pl.pos}/${N_SQUARES - 1}${S.solo ? ` · ${t("points", { n: pl.stats.points || 0 })}` : ""}</span>
         ${pl.stuck ? `<span class="badge">${t("stuckBadge")}</span>` : ""}
         ${pl.marshmallow ? `<span class="badge">${t("waitingBadge")}</span>` : ""}
       </div>`).join("");
@@ -433,7 +435,7 @@
       <filter id="fShadow" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="2" dy="3" stdDeviation="2.2" flood-opacity=".45"/></filter>
       <path id="rimpath" d="M100 18.5 A81.5 81.5 0 1 1 99.99 18.5"/>
     </defs>
-    <circle cx="100" cy="100" r="99" fill="#2b2118"/><circle cx="100" cy="100" r="95" fill="#f3e6c4"/><circle cx="100" cy="100" r="76" fill="#2b2118"/>`;
+    <circle class="ring" cx="100" cy="100" r="99" fill="#2b2118"/><circle cx="100" cy="100" r="95" fill="#f3e6c4"/><circle cx="100" cy="100" r="76" fill="#2b2118"/>`;
     for (let k = 0; k < 6; k++) {
       const a0 = (k * 60 - 30 - 90) * Math.PI / 180, a1 = (k * 60 + 30 - 90) * Math.PI / 180, R = 74;
       h += `<path d="M100 100 L${100 + R * Math.cos(a0)} ${100 + R * Math.sin(a0)} A${R} ${R} 0 0 1 ${100 + R * Math.cos(a1)} ${100 + R * Math.sin(a1)} Z" fill="${cols[k]}" stroke="#f3e6c4" stroke-width="2"/>`;
@@ -464,8 +466,11 @@
   }
 
   // ---------- turn ----------
+  // the spinner's outer ring pulses whenever the game is waiting for someone to spin
+  function spinReady(on) { $("#spinner").classList.toggle("ready", !!(on && S && S.winner == null)); }
   async function takeTurn() {
     if (busy || !S || S.winner != null) return;
+    spinReady(false);
     busy = true;
     try {
       const i = S.turn, pl = S.players[i];
@@ -478,7 +483,7 @@
         if (!laughed) await ok(`${header("E", t("mmTitle"))}<p>${await applyMoves([{ i, n: 3 }])}</p>`);
       }
       // learned helplessness
-      if (pl.stuck) {
+      if (pl.stuck && !S.solo) {
         const others = S.players.map((p, k) => k).filter((k) => k !== i);
         const r = await show(`${header("E", t("lhTitle"))}<p>${t("lhRescue", { name: pname(i) })}</p>`,
           others.map((k) => ({ label: esc(S.players[k].name), value: k, style: `background:${S.players[k].color};color:#fff` }))
@@ -486,6 +491,7 @@
         if (r >= 0) { pl.stuck = false; await moveBy(r, -1, true); await ok(`<p>${t("lhFree", { name: pname(i) })}</p>`); }
       }
       const n = await spinWheel();
+      S.spins = (S.spins || 0) + 1;
       $("#lastspin").textContent = n;
       if (pl.stuck) {
         if (n === 6) { pl.stuck = false; await ok(`${header("E", t("lhTitle"))}<p>${t("lhFree", { name: pname(i) })}</p>`); }
@@ -496,7 +502,7 @@
       S.pending = true; saveGame(); // the card for this square is still owed (survives a page refresh)
       await sleep(LAND_PAUSE_MS); // let everyone see where the pawn landed before the card covers the board
       await playSquare(i);
-    } finally { busy = false; }
+    } finally { busy = false; spinReady(true); }
   }
   async function playSquare(i) {
     const sq = S.squares[S.players[i].pos];
@@ -516,7 +522,7 @@
       // moves still owed from a card whose result was already shown: finish them, the card is done
       if (await flushMoves()) { if (S.winner != null) return finishGame(); await endTurn(); }
       else await playSquare(S.turn);
-    } finally { busy = false; }
+    } finally { busy = false; spinReady(true); }
   }
   async function endTurn() {
     S.pending = false;
@@ -526,7 +532,7 @@
     await checkTime();
   }
   async function checkTime() {
-    if (!settings.timeLimit || S.timeDeclared) return;
+    if (!settings.timeLimit || S.timeDeclared || S.solo) return;
     if (Date.now() - S.startTime - (S.pausedMs || 0) < settings.timeLimit * 60000) return;
     S.timeDeclared = true;
     const leader = S.players.map((p, k) => k).sort((a, b) => S.players[b].pos - S.players[a].pos)[0];
@@ -556,6 +562,7 @@
     const n = settings.betting ? (right ? 1 + bet : -bet) : (right ? 2 : 0);
     const pl = S.players[i];
     pl.stats.kTotal++; if (right) pl.stats.kRight++;
+    addPoints(i, right ? 10 + 5 * bet : -5 * bet);
     if (settings.betting) { pl.stats.betSum += bet; pl.stats.betNet += n; }
     S.kHistory.push({ q: c.q, right: right ? [i] : [] });
     const summary = await applyMoves([{ i, n }]);
@@ -626,18 +633,23 @@
   }
 
   // ---------- Faux Pas ----------
+  // One-player games keep score: 10 per correct answer, plus or minus 5 per square bet, minus 5 per faux pas,
+  // and a finishing bonus that shrinks with every spin taken.
+  function addPoints(i, n) { const st = S.players[i].stats; st.points = (st.points || 0) + n; }
+  function soloBonus() { return Math.max(0, 200 - 5 * (S.spins || 0)); }
   async function fauxPasCard(i) {
     const c = drawCard("X");
     if (!c) return;
     const back = c.back || 2;
     const body = header("X", "", c) + cardImg(c) + `<p class="q">${esc(c.q)}</p><p class="verdict bad">${t("moveBack", { name: pname(i), n: back })}</p>` + researchBlock(c.research, c.src);
-    const r = await show(body, [{ label: t("accept"), value: "accept", cls: "primary" }, { label: t("confess"), value: "confess" }]);
+    const r = await show(body, [{ label: t("accept"), value: "accept", cls: "primary" }].concat(S.solo ? [] : [{ label: t("confess"), value: "confess" }]));
     let n = back;
     if (r === "confess") {
       const v = await show(header("X") + `<p>${t("confessVote")}</p>`, [{ label: t("approved"), value: true, cls: "primary" }, { label: t("rejected"), value: false }]);
       if (v) n = Math.ceil(back / 2);
     }
     S.players[i].stats.faux++;
+    addPoints(i, -5);
     const summary = await applyMoves([{ i, n: -n }]);
     await ok(header("X") + `<p class="moves">${summary}</p>`);
   }
@@ -693,7 +705,7 @@
       await ok(header("E", t("byTitle")) + `<p class="verdict">${msg}</p><p class="moves">${summary}</p>` + researchBlock(t("byResearch")));
     } else if (kind === "helpless") {
       S.players[i].stuck = true; renderPanel();
-      await ok(header("E", t("lhTitle")) + `<p>${t("lhText", { name })}</p>` + researchBlock(t("lhResearch")));
+      await ok(header("E", t("lhTitle")) + `<p>${t(S.solo ? "lhTextSolo" : "lhText", { name })}</p>` + researchBlock(t("lhResearch")));
     } else if (kind === "replication") {
       const hits = S.kHistory.filter((h) => h.right.length);
       if (!hits.length) { await ok(header("E", t("rcTitle")) + `<p>${t("rcText")}</p><p>${t("rcNone")}</p>` + researchBlock(t("rcResearch"))); return; }
@@ -726,6 +738,22 @@
     ].filter((a) => a[0] !== "awardOverconf" || settings.betting);
     const w = S.winner;
     localStorage.removeItem(LS_GAME);
+    if (S.solo) {
+      const st = P[0].stats, bonus = soloBonus(), total = (st.points || 0) + bonus;
+      const prev = +(localStorage.getItem(LS_BEST) || 0), isBest = total > prev;
+      if (isBest) localStorage.setItem(LS_BEST, String(total));
+      await show(`<div class="winner" style="--c:${P[0].color}">${pawnHtml(P[0], 120)}<h1>${t("wins", { name: pname(0) })}</h1></div>
+        <table class="awards">
+          <tr><td>${t("soloCorrect")}</td><td>${st.kRight} / ${st.kTotal}</td></tr>
+          <tr><td>${t("soloFaux")}</td><td>${st.faux}</td></tr>
+          <tr><td>${t("soloSpins")}</td><td>${S.spins || 0}</td></tr>
+          <tr><td>${t("soloCards")}</td><td>${st.points || 0}</td></tr>
+          <tr><td>${t("soloBonus")}</td><td>${bonus}</td></tr>
+          <tr><td><b>${t("soloTotal")}</b></td><td><b>${total}</b></td></tr>
+          <tr><td>${t("soloBest")}</td><td>${isBest ? total + " ★ " + t("soloNewBest") : prev}</td></tr>
+        </table>`, [{ label: t("newGame2"), value: true, cls: "primary" }], { cls: "wide" });
+      S = null; showSetup(); return;
+    }
     await show(`<div class="winner" style="--c:${P[w].color}">${pawnHtml(P[w], 120)}<h1>${t("wins", { name: pname(w) })}</h1></div>
       <h3>${t("awards")}</h3><table class="awards">${awards.map((a) => `<tr><td>${t(a[0])}</td><td>${a[1] == null ? t("awardNone") : pname(a[1])}</td></tr>`).join("")}</table>`,
       [{ label: t("newGame2"), value: true, cls: "primary" }], { cls: "wide" });
@@ -763,13 +791,13 @@
         </section>
         <section>
           <label>${t("players")}${info("infoPlayers")}</label>
-          <div class="seg" id="npseg">${[2, 3, 4].map((n) => `<button class="segb ${settings.players.length === n ? "on" : ""}" data-np="${n}">${n}</button>`).join("")}</div>
+          <div class="seg" id="npseg">${[1, 2, 3, 4].map((n) => `<button class="segb ${settings.players.length === n ? "on" : ""}" data-np="${n}">${n}</button>`).join("")}</div>
           <div id="plsetup">${settings.players.map((p, k) => `
             <div class="plrow" style="--c:${PLAYER_COLORS[k]}">
               <span class="dot"></span>
               <input type="text" data-k="${k}" class="pn" placeholder="${t("playerName")} ${k + 1}" value="${esc(p.name)}">
               <select data-k="${k}" class="pp">${PAWNS.map((pw) => `<option value="${pw.id}" ${pw.id === p.pawn ? "selected" : ""}>${pw.emoji} ${esc(pw.name[settings.lang] || pw.name.en)}</option>`).join("")}</select>
-              ${settings.players.length > 2 ? `<button class="btn ghost small rm" data-k="${k}">✕</button>` : ""}
+              ${settings.players.length > 1 ? `<button class="btn ghost small rm" data-k="${k}">✕</button>` : ""}
             </div>`).join("")}</div>
           ${settings.players.length < 4 ? `<button class="btn small" id="addpl">+ ${t("addPlayer")}</button>` : ""}
           <button class="btn primary big" id="startbtn">${t("start")}</button>
@@ -807,7 +835,7 @@
       stuck: false, marshmallow: false, skips: 2,
       stats: { kTotal: 0, kRight: 0, betSum: 0, betNet: 0, predTotal: 0, predRight: 0, subjTimes: 0, subjGuessed: 0, faux: 0 }
     }));
-    S = { players: pls, turn: 0, squares: buildSquares(settings.experiments), startTime: Date.now(), drawn: [], kHistory: [], winner: null, answered: {} };
+    S = { players: pls, turn: 0, squares: buildSquares(settings.experiments, pls.length === 1), solo: pls.length === 1, spins: 0, startTime: Date.now(), drawn: [], kHistory: [], winner: null, answered: {} };
     saveGame(); enterGame();
   }
   function resumeSaved(saved) {
@@ -846,6 +874,7 @@
   function enterGame() {
     $("#setup").classList.add("hidden"); $("#game").classList.remove("hidden");
     buildWheel(); renderBoard(); renderPanel(); tickTimer();
+    spinReady(!busy);
     $("#pausebtn").textContent = "⏸ " + t("pause"); $("#quitbtn").textContent = "✕ " + t("quit");
   }
 

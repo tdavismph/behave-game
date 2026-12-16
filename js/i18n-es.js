@@ -14,6 +14,8 @@ window.I18N.es = {
   moveForward: "{name} avanza {n}.", moveBack: "{name} retrocede {n}.", noMove: "Nadie se mueve.",
   source: "Fuente", researchBtn: "¿Qué dice la investigación?", hideResearch: "Ocultar investigación",
   pause: "Pausa", quit: "Salir", paused: "Partida en pausa", pausedText: "El reloj está parado. No se pierde nada.", resumeGame: "Reanudar", quitText: "Esto termina la partida para todos y no se puede deshacer.", quitYes: "Sí, salir de la partida", quitNo: "No, seguir jugando",
+    points: "{n} pts", soloCorrect: "Respuestas correctas", soloFaux: "Meteduras de pata", soloSpins: "Tiradas", soloCards: "Puntos por cartas", soloBonus: "Bonificación por terminar rápido", soloTotal: "Puntuación total", soloBest: "Tu mejor puntuación en este dispositivo", soloNewBest: "nuevo récord",
+    lhTextSolo: "{name} queda atrapado aquí y solo puede salir sacando un 6. No hay nadie que venga al rescate.",
     betIntro: "Cómo funcionan las apuestas: antes de ver las opciones, indica cuánta confianza tienes apostando 1, 2 o 3 casillas. Si aciertas, avanzas 1 casilla más tu apuesta. Si fallas, retrocedes lo apostado. Apuesta alto solo cuando lo sepas de verdad.",
     betPrompt: "¿Cuánta confianza tienes? Apuesta antes de ver las opciones.", betN: "Apostar {n}",
   betRule: "Acierto: avanzas 1 + la apuesta. Fallo: retrocedes lo apostado.",
@@ -73,6 +75,6 @@ window.I18N.es = {
   infoShuffle: "Si la tableta se refleja en una TV, otros podrían ver dónde se toca. Con esto activado, los botones de respuesta privada aparecen cada vez en un orden aleatorio.",
   infoTime: "Cuando pasen estos minutos, el juego nombra ganador a quien vaya más adelantado. Puedes aceptarlo o seguir jugando hasta el final. 0 = sin límite.",
   infoReset: "El juego recuerda qué cartas habéis visto para que no se repitan hasta agotar la baraja (unas 5 partidas). Este botón borra ese historial.",
-  infoPlayers: "Elige 2, 3 o 4 jugadores. Cada uno elige ficha y nombre; el juego se dirige a cada jugador por su nombre.",
+  infoPlayers: "Elige de 1 a 4 jugadores. Cada uno elige ficha y nombre. Con 1 jugador el juego lleva la puntuación: 10 puntos por acierto, más o menos 5 por casilla apostada, menos 5 por metedura de pata y una bonificación por llegar al final en pocas tiradas. Se omiten las cartas de Conoce a tus amigos y los experimentos que necesitan a otras personas.",
   infoSkip: "En las cartas de Conoce a tus amigos, cada jugador puede saltar hasta 2 cartas por partida. Nadie se mueve y termina el turno."
 };

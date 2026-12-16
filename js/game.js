@@ -729,14 +729,22 @@
       c.sort((a, b) => (low ? score(P[a]) - score(P[b]) : score(P[b]) - score(P[a])));
       return c[0];
     };
+    const pct = (p) => Math.round(100 * p.stats.subjGuessed / p.stats.subjTimes) + "%";
+    const predictable = best((p) => p.stats.subjGuessed / p.stats.subjTimes, (p) => p.stats.subjTimes > 0);
+    // The Enigma never goes to the same person as Most Predictable.
+    const enigma = best((p) => p.stats.subjGuessed / p.stats.subjTimes, (p) => p.stats.subjTimes > 0 && p !== P[predictable], true);
+    // each award: [title key, winner index or null, short figure shown beside the name]
     const awards = [
-      ["awardMind", best((p) => p.stats.predRight, (p) => p.stats.predTotal > 0)],
-      ["awardPredictable", best((p) => p.stats.subjGuessed / p.stats.subjTimes, (p) => p.stats.subjTimes > 0)],
-      ["awardEnigma", best((p) => p.stats.subjGuessed / p.stats.subjTimes, (p) => p.stats.subjTimes > 0, true)],
-      ["awardKnow", best((p) => p.stats.kRight, (p) => p.stats.kTotal > 0)],
-      ["awardOverconf", settings.betting ? best((p) => p.stats.betNet - p.stats.betSum, (p) => p.stats.betSum > 0, true) : null],
-      ["awardAwkward", best((p) => p.stats.faux, (p) => p.stats.faux > 0)]
+      ["awardMind", best((p) => p.stats.predRight, (p) => p.stats.predTotal > 0), (p) => `${p.stats.predRight}/${p.stats.predTotal}`],
+      ["awardPredictable", predictable, pct],
+      ["awardEnigma", enigma, pct],
+      ["awardKnow", best((p) => p.stats.kRight, (p) => p.stats.kTotal > 0), (p) => `${p.stats.kRight}/${p.stats.kTotal}`],
+      ["awardOverconf", settings.betting ? best((p) => p.stats.betNet - p.stats.betSum, (p) => p.stats.betSum > 0, true) : null, (p) => `${t("betFigure", { bet: p.stats.betSum, net: (p.stats.betNet > 0 ? "+" : "") + p.stats.betNet })}`],
+      ["awardAwkward", best((p) => p.stats.faux, (p) => p.stats.faux > 0), (p) => `${p.stats.faux}`]
     ].filter((a) => a[0] !== "awardOverconf" || settings.betting);
+    const awardRow = (a, k) => `<tr><td>${t(a[0])} <span class="info" data-toggle="#aw${k}" role="button" aria-label="info">i</span>
+        <div id="aw${k}" class="infotext hidden">${t(a[0] + "Info")}</div></td>
+      <td>${a[1] == null ? t("awardNone") : `${pname(a[1])} <span class="awfig">${a[2](P[a[1]])}</span>`}</td></tr>`;
     const w = S.winner;
     localStorage.removeItem(LS_GAME);
     if (S.solo) {
@@ -756,7 +764,7 @@
       S = null; showSetup(); return;
     }
     await show(`<div class="winner" style="--c:${P[w].color}">${pawnHtml(P[w], 120)}<h1>${t("wins", { name: pname(w) })}</h1></div>
-      <h3>${t("awards")}</h3><table class="awards">${awards.map((a) => `<tr><td>${t(a[0])}</td><td>${a[1] == null ? t("awardNone") : pname(a[1])}</td></tr>`).join("")}</table>`,
+      <h3>${t("awards")}</h3><table class="awards">${awards.map(awardRow).join("")}</table>`,
       [{ label: t("newGame2"), value: true, cls: "primary" }], { cls: "wide" });
     S = null; showSetup();
   }

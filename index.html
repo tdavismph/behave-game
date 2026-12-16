@@ -131,6 +131,8 @@
   table.awards { width: 100%; font-size: 20px; border-collapse: collapse; }
   table.awards td { padding: 8px; border-bottom: 1px solid #d8c9a8; }
   table.awards td:first-child { font-weight: bold; }
+  table.awards .infotext { font-weight: normal; font-size: 15px; margin-top: 4px; } .awfig { color:#6b5a45; font-size: .8em; margin-left: 6px; white-space: nowrap; }
+  table.awards td { vertical-align: top; }
   /* phones held sideways and other short screens: two columns in the side panel so the whole spinner fits */
   @media (max-height: 560px) and (min-aspect-ratio: 4/3) {
     #boardwrap { padding: 2px; }
@@ -153,6 +155,8 @@
     .modalbox p { margin: 4px 0; } .q { font-size: 17px !important; } .explain { font-size: 13px; padding: 6px 10px; margin: 4px 0; }
     .modalbox .btns { clear: both; gap: 6px; margin-top: 6px; } .modalbox .btn { font-size: 15px; padding: 7px 10px; min-height: 0; }
     .modalbox .btn.big { font-size: 17px; padding: 9px 12px; margin-top: 6px; }
+    .winner .pawnicon { width: 44px !important; height: 44px !important; } .winner h1 { font-size: 20px; margin: 2px 0; } .winner { display:flex; align-items:center; justify-content:center; gap:10px; }
+    .modalbox h3 { margin: 2px 0; font-size: 14px; } table.awards { font-size: 14px; } table.awards td { padding: 3px 6px; } table.awards .infotext { font-size: 12px; }
   }
 </style>
 </head>
@@ -173,17 +177,17 @@
   <div id="overlay"><div id="overlaybox" class="modalbox"></div></div>
   <div id="modal"><div id="modalbox" class="modalbox"></div></div>
 
-  <script src="js/i18n.js?v=202612161243"></script>
-  <script src="js/i18n-es.js?v=202612161243"></script>
-  <script src="js/i18n-de.js?v=202612161243"></script>
-  <script src="js/i18n-ro.js?v=202612161243"></script>
-  <script src="js/regions.js?v=202612161243"></script>
+  <script src="js/i18n.js?v=202612161252"></script>
+  <script src="js/i18n-es.js?v=202612161252"></script>
+  <script src="js/i18n-de.js?v=202612161252"></script>
+  <script src="js/i18n-ro.js?v=202612161252"></script>
+  <script src="js/regions.js?v=202612161252"></script>
   <script>window.MAP_IMAGE = true;</script>
-  <script src="cards/en.js?v=202612161243"></script>
-  <script src="cards/en2.js?v=202612161243"></script>
-  <script src="cards/es.js?v=202612161243"></script>
-  <script src="cards/de.js?v=202612161243"></script>
-  <script src="cards/ro.js?v=202612161243"></script>
-  <script src="js/game.js?v=202612161243"></script>
+  <script src="cards/en.js?v=202612161252"></script>
+  <script src="cards/en2.js?v=202612161252"></script>
+  <script src="cards/es.js?v=202612161252"></script>
+  <script src="cards/de.js?v=202612161252"></script>
+  <script src="cards/ro.js?v=202612161252"></script>
+  <script src="js/game.js?v=202612161252"></script>
 </body>
 </html>

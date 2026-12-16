@@ -872,7 +872,7 @@
     const langs = [["en", "English"], ["es", "Español"], ["de", "Deutsch"], ["ro", "Română"]];
     const saved = localStorage.getItem(LS_GAME);
     el.innerHTML = `
-      <div class="logo"><h1>${t("title")}</h1><p>${t("subtitle")}</p></div>
+      <div class="logo"><h1>${t("title")}</h1><p>${t("subtitle")}</p><p class="credit">${t("credit")}</p></div>
       <div class="intro">${sp(t("intro"))}</div>
       ${saved ? `<button class="btn primary big" id="resume">${t("resume")}</button>` : ""}
       <div class="setupgrid">

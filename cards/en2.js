@@ -187,7 +187,7 @@ window.CARDS.push(
 { id:"k143", t:"K", q:"Treating money differently depending on where it came from or what it is 'for' (a tax refund, a holiday fund) is called:",
   opts:["Mental accounting","Double-entry bookkeeping","Hedging","Compound interest"], a:0,
   exp:"Money is fungible, but people do not treat it that way.", src:"Thaler (1985, 1999)" },
-{ id:"k144", t:"K", q:"Men tend to overestimate women's sexual interest, and women tend to underestimate men's commitment. Which theory explains both as evolved 'safer errors'?",
+{ id:"k144", t:"K", q:"Men tend to overestimate women's sexual interest, and women tend to underestimate men's commitment. Which theory explains both?",
   opts:["Error management theory","Attachment theory","Equity theory","Game theory"], a:0,
   exp:"Each bias minimises the costlier mistake for that sex in ancestral environments.", src:"Haselton & Buss (2000)" },
 { id:"k145", t:"K", q:"Arthur Aron's study generating closeness between strangers used a set of questions of escalating intimacy. How many?",

@@ -183,15 +183,24 @@
     h += `<path d="${d}" fill="none" stroke="#f4ead2" stroke-width="50" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"/>`;
     h += `<path d="${d}" fill="none" stroke="#8b6f47" stroke-width="54" stroke-linejoin="round" stroke-linecap="round" opacity="0.25"/>`;
     h += `<path d="${d}" fill="none" stroke="#8b6f47" stroke-width="3" stroke-dasharray="2 10" stroke-linecap="round" opacity="0.6"/>`;
-    // region labels
-    regions.forEach((r) => { const s = span(r), L = regionLabel(r), x = (s.x0 + s.x1) / 2, top = Math.min(...s.pts.map((p) => p.y));
-      const yName = L.gloss ? top - 66 : top - 52;
-      const w = Math.max(L.name.length * 14.5, L.gloss.length * 9.5, L.route.length * 11) + 30;
-      const yTop = yName - (L.route ? 46 : 26), yBot = yName + (L.gloss ? 30 : 10);
-      h += `<rect x="${x - w / 2}" y="${yTop}" width="${w}" height="${yBot - yTop}" rx="12" fill="#f6eedb" opacity="0.82"/>`;
+    let tips = "";
+    // region labels: route above, landmark name, and an "i" that reveals the translation or remark
+    regions.forEach((r, ri) => { const s = span(r), L = regionLabel(r), x = (s.x0 + s.x1) / 2, top = Math.min(...s.pts.map((p) => p.y));
+      let name = L.name, remark = L.gloss;
+      const m = name.match(/^(.*?) \((.*)\)$/); if (m) { name = m[1]; remark = remark || m[2]; }
+      const yName = top - 52;
+      const w = Math.max(name.length * 14.5 + (remark ? 40 : 0), L.route.length * 11) + 30;
+      h += `<rect x="${x - w / 2}" y="${yName - 46}" width="${w}" height="56" rx="12" fill="#f6eedb" opacity="0.82"/>`;
       if (L.route) h += `<text x="${x}" y="${yName - 26}" class="regroute" text-anchor="middle">${esc(L.route)}</text>`;
-      h += `<text x="${x}" y="${yName}" class="regname" text-anchor="middle">${esc(L.name)}</text>`;
-      if (L.gloss) h += `<text x="${x}" y="${yName + 21}" class="reggloss" text-anchor="middle">${esc(L.gloss)}</text>`;
+      h += `<text x="${remark ? x - 18 : x}" y="${yName}" class="regname" text-anchor="middle">${esc(name)}</text>`;
+      if (remark) {
+        const ix = x - 18 + name.length * 7.3 + 22, iy = yName - 8;
+        h += `<g class="reginfo" data-tip="tip${ri}" style="cursor:pointer"><circle cx="${ix}" cy="${iy}" r="16" fill="transparent"/><circle cx="${ix}" cy="${iy}" r="11" fill="#fff" stroke="#2f6fd6" stroke-width="2"/>` +
+          `<text x="${ix}" y="${iy + 5}" text-anchor="middle" font-size="15" font-style="italic" font-weight="bold" fill="#2f6fd6" font-family="Georgia, serif">i</text></g>`;
+        const tw = remark.length * 9.8 + 30;
+        tips += `<g id="tip${ri}" class="regtip" style="display:none"><rect x="${x - tw / 2}" y="${yName + 8}" width="${tw}" height="34" rx="10" fill="#fff" stroke="#2f6fd6" stroke-width="2"/>` +
+          `<text x="${x}" y="${yName + 31}" class="reggloss" text-anchor="middle">${esc(remark)}</text></g>`;
+      }
     });
     h += `<g id="steps"></g>`;
     // squares
@@ -210,8 +219,12 @@
       }
       h += `</g>`;
     });
-    h += `<g id="pawns"></g>`;
+    h += `<g id="pawns"></g>` + tips;
     svg.innerHTML = h;
+    svg.querySelectorAll(".reginfo").forEach((el) => el.addEventListener("click", (e) => {
+      e.stopPropagation(); const tip = svg.querySelector("#" + el.dataset.tip);
+      tip.style.display = tip.style.display === "none" ? "" : "none";
+    }));
     renderSteps(); renderPawns();
   }
 

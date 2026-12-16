@@ -75,6 +75,8 @@
   #pointer { position:absolute; left: 50%; top: -4px; transform: translateX(-50%); width:0; height:0; border-left: 14px solid transparent; border-right: 14px solid transparent; border-top: 26px solid #2b2118; z-index: 2; }
   #spintext { text-align:center; font-weight:bold; font-size: 18px; }
   .wheelnum { font-size: 34px; font-weight: bold; fill: #fff; font-family: Georgia, serif; }
+  #nag { text-align:center; color:#b3261e; font-style:italic; font-size:16px; line-height:1.25; min-height:0; flex:0 1 auto; overflow:hidden; overflow-wrap:anywhere; }
+  #nag.fadein { animation: nagfade 1.6s ease-in; } @keyframes nagfade { from { opacity:0; } to { opacity:1; } }
   #lastspin { text-align:center; font-size: 26px; font-weight: bold; min-height: 30px; }
   #timer { text-align:center; font-size: 16px; color:#6b5a45; }
   #gamebtns { margin-top:auto; display:flex; gap:10px; position:relative; z-index:20; } #gamebtns .btn { flex:1; } #gamebtns #mutebtn { flex:0 0 auto; padding-left:12px; padding-right:12px; }
@@ -149,7 +151,7 @@
     #playerlist { grid-column: 1; overflow: hidden; }
     .pl { padding: 2px 4px; gap: 5px; } .pl .pawnicon { width: 26px !important; height: 26px !important; border-width: 3px; font-size: 15px !important; }
     .pl .marker { width: 10px; height: 10px; } .plname { font-size: 14px; } .plpos { font-size: 11px; }
-    #lastspin { grid-column: 1; font-size: 18px; min-height: 0; } #timer { grid-column: 1; font-size: 12px; }
+    #lastspin { grid-column: 1; font-size: 18px; min-height: 0; } #timer { grid-column: 1; font-size: 12px; } #nag { grid-column: 1; font-size: 11px; max-height: 3.8em; }
     #gamebtns { grid-column: 1; gap: 4px; margin-top: 0; } #gamebtns .btn { font-size: 12px; padding: 5px 4px; }
     #spinner { grid-column: 2; grid-row: 1 / -1; align-self: center; width: var(--sp); height: auto; }
     #spinner svg { width: var(--sp); height: var(--sp); } #spintext { font-size: 13px; }
@@ -177,24 +179,25 @@
       <div id="spinner"><svg viewBox="0 0 200 200"><g id="dial"></g><g id="wheel" style="transform-origin: 100px 100px"></g></svg><div id="spintext"></div></div>
       <div id="lastspin"></div>
       <div id="timer"></div>
+      <div id="nag"></div>
       <div id="gamebtns"><button class="btn small" id="pausebtn">Pause</button><button class="btn small" id="quitbtn">Quit</button><button class="btn small" id="mutebtn" aria-label="Sound">🔊</button></div>
     </div>
   </div>
   <div id="overlay"><div id="overlaybox" class="modalbox"></div></div>
   <div id="modal"><div id="modalbox" class="modalbox"></div></div>
 
-  <script src="js/i18n.js?v=202612161723"></script>
-  <script src="js/i18n-es.js?v=202612161723"></script>
-  <script src="js/i18n-de.js?v=202612161723"></script>
-  <script src="js/i18n-ro.js?v=202612161723"></script>
-  <script src="js/art.js?v=202612161723"></script>
-<script src="js/regions.js?v=202612161723"></script>
+  <script src="js/i18n.js?v=202612161729"></script>
+  <script src="js/i18n-es.js?v=202612161729"></script>
+  <script src="js/i18n-de.js?v=202612161729"></script>
+  <script src="js/i18n-ro.js?v=202612161729"></script>
+  <script src="js/art.js?v=202612161729"></script>
+<script src="js/regions.js?v=202612161729"></script>
   <script>window.MAP_IMAGE = true;</script>
-  <script src="cards/en.js?v=202612161723"></script>
-  <script src="cards/en2.js?v=202612161723"></script>
-  <script src="cards/es.js?v=202612161723"></script>
-  <script src="cards/de.js?v=202612161723"></script>
-  <script src="cards/ro.js?v=202612161723"></script>
-  <script src="js/game.js?v=202612161723"></script>
+  <script src="cards/en.js?v=202612161729"></script>
+  <script src="cards/en2.js?v=202612161729"></script>
+  <script src="cards/es.js?v=202612161729"></script>
+  <script src="cards/de.js?v=202612161729"></script>
+  <script src="cards/ro.js?v=202612161729"></script>
+  <script src="js/game.js?v=202612161729"></script>
 </body>
 </html>

@@ -559,7 +559,25 @@
 
   // ---------- turn ----------
   // the spinner's outer ring pulses whenever the game is waiting for someone to spin
-  function spinReady(on) { $("#spinner").classList.toggle("ready", !!(on && S && S.winner == null)); }
+  let readySince = 0, nagStage = -1; // when the spinner started waiting, and which reminder is showing
+  function spinReady(on) {
+    const r = !!(on && S && S.winner == null);
+    $("#spinner").classList.toggle("ready", r);
+    readySince = r ? Date.now() : 0; nagStage = -1;
+    const el = $("#nag"); if (el) { el.textContent = ""; el.classList.remove("fadein"); }
+  }
+  // Reminders under the clock when nobody spins: 10 s, 20 s, 40 s, 60 s, then "zzz" growing by one z a second from 90 s.
+  const NAG_AT = [10, 20, 40, 60, 90];
+  function tickNag() {
+    const el = $("#nag");
+    if (!el || !S || !readySince || pausedAt || busy || !$("#spinner").classList.contains("ready")) return;
+    const secs = Math.floor((Date.now() - readySince) / 1000);
+    let stage = -1; NAG_AT.forEach((at, k) => { if (secs >= at) stage = k; });
+    if (stage < 0) return;
+    if (stage !== nagStage) { nagStage = stage; el.classList.remove("fadein"); void el.offsetWidth; el.classList.add("fadein"); }
+    el.textContent = stage < 4 ? t("nag" + (stage + 1)) : "zzz" + "z".repeat(secs - 90);
+  }
+  setInterval(tickNag, 1000);
   async function takeTurn() {
     if (busy || !S || S.winner != null) return;
     spinReady(false);
@@ -965,7 +983,7 @@
     if (!S || pausedAt) return;
     pausedAt = Date.now(); saveGame();
     await overlay(`<h2>⏸ ${t("paused")}</h2><p>${t("pausedText")}</p>`, [{ label: t("resumeGame"), value: 1, cls: "primary big" }]);
-    S.pausedMs = (S.pausedMs || 0) + (Date.now() - pausedAt); pausedAt = 0; saveGame(); tickTimer();
+    S.pausedMs = (S.pausedMs || 0) + (Date.now() - pausedAt); if (readySince) readySince += Date.now() - pausedAt; pausedAt = 0; saveGame(); tickTimer();
   }
   async function quitGame() {
     if (!S || pausedAt) return;
@@ -973,7 +991,7 @@
     const r = await overlay(`<h2>${t("confirmQuit")}</h2><p>${t("quitText")}</p>`,
       [{ label: t("quitYes"), value: "end" }, { label: t("quitNo"), value: "stay", cls: "primary" }]);
     if (r === "end") { localStorage.removeItem(LS_GAME); S = null; location.reload(); return; }
-    S.pausedMs = (S.pausedMs || 0) + (Date.now() - pausedAt); pausedAt = 0; saveGame();
+    S.pausedMs = (S.pausedMs || 0) + (Date.now() - pausedAt); if (readySince) readySince += Date.now() - pausedAt; pausedAt = 0; saveGame();
   }
   function enterGame() {
     $("#setup").classList.add("hidden"); $("#game").classList.remove("hidden");

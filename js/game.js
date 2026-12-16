@@ -21,6 +21,7 @@
     { id: "pvalue", emoji: "📉", name: { en: "p = 0.049", es: "p = 0,049", de: "p = 0,049", ro: "p = 0,049" } }
   ];
   const EXPERIMENTS = ["ultimatum", "pd", "marshmallow", "bystander", "helpless", "replication", "placebo"];
+  const LAND_PAUSE_MS = 2000;        // pause between landing on a square and showing its card
   const SPICY_SHARE = 0.25;          // share of K/F draws taken from the spicy pool when spicy > 0
   const LS_GAME = "behave_game_v1", LS_USED = "behave_used_v1", LS_SETTINGS = "behave_settings_v1";
 
@@ -447,6 +448,7 @@
       }
       await moveBy(i, n);
       if (S.winner != null) return finishGame();
+      await sleep(LAND_PAUSE_MS); // let everyone see where the pawn landed before the card covers the board
       const sq = S.squares[pl.pos];
       if (sq.type === "K") await knowledgeCard(i);
       else if (sq.type === "F") await friendsCard(i);

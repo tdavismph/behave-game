@@ -154,14 +154,18 @@
     const regions = window.REGIONS || [], terrain = window.TERRAIN || {};
     let h = `<defs><filter id="blur"><feGaussianBlur stdDeviation="26"/></filter>
       <pattern id="paper" width="40" height="40" patternUnits="userSpaceOnUse"><rect width="40" height="40" fill="#f3ead7"/><circle cx="6" cy="8" r="1" fill="#e2d6bb"/><circle cx="26" cy="30" r="1.2" fill="#e5d9c0"/></pattern></defs>
-      <rect x="0" y="0" width="1600" height="1000" fill="url(#paper)"/>`;
+      <rect x="0" y="0" width="1600" height="1000" fill="url(#paper)"/>
+      <image href="images/map.jpg" x="0" y="0" width="1600" height="1000" preserveAspectRatio="none"/>
+      <rect x="0" y="0" width="1600" height="1000" fill="#f6eedb" opacity="0.18"/>`;
+    const hasMap = !!window.MAP_IMAGE;
     const span = (r) => { const pts = []; for (let i = r.from; i <= r.to; i++) pts.push(squarePos(i));
       return { pts, x0: Math.min(...pts.map((p) => p.x)), x1: Math.max(...pts.map((p) => p.x)), y: pts.reduce((a, p) => a + p.y, 0) / pts.length }; };
     // region colour fields
     regions.forEach((r) => { const s = span(r);
-      h += `<ellipse cx="${(s.x0 + s.x1) / 2}" cy="${s.y + 10}" rx="${(s.x1 - s.x0) / 2 + 95}" ry="92" fill="${r.color}" opacity="0.6" filter="url(#blur)"/>`; });
+      if (!hasMap) h += `<ellipse cx="${(s.x0 + s.x1) / 2}" cy="${s.y + 10}" rx="${(s.x1 - s.x0) / 2 + 95}" ry="92" fill="${r.color}" opacity="0.6" filter="url(#blur)"/>`; });
     // mountains and scenery
     regions.forEach((r, ri) => { const s = span(r), ter = terrain[r.terrain] || { deco: [] };
+      if (hasMap) return;
       if (ter.mountains) {
         for (let k = 0; k < 4; k++) {
           const mx = s.x0 + 30 + k * (s.x1 - s.x0 - 60) / 3, base = s.y + 60, ht = 80 + ((k * 37 + ri * 13) % 35);
@@ -176,11 +180,15 @@
     });
     // trail
     let d = ""; for (let i = 0; i < N_SQUARES; i++) { const p = squarePos(i); d += (i ? "L" : "M") + p.x + " " + p.y + " "; }
-    h += `<path d="${d}" fill="none" stroke="#b79f7a" stroke-width="22" stroke-linejoin="round" stroke-linecap="round" opacity="0.55"/>`;
+    h += `<path d="${d}" fill="none" stroke="#f4ead2" stroke-width="50" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"/>`;
+    h += `<path d="${d}" fill="none" stroke="#8b6f47" stroke-width="54" stroke-linejoin="round" stroke-linecap="round" opacity="0.25"/>`;
     h += `<path d="${d}" fill="none" stroke="#8b6f47" stroke-width="3" stroke-dasharray="2 10" stroke-linecap="round" opacity="0.6"/>`;
     // region labels
     regions.forEach((r) => { const s = span(r), L = regionLabel(r), x = (s.x0 + s.x1) / 2, top = Math.min(...s.pts.map((p) => p.y));
       const yName = L.gloss ? top - 66 : top - 52;
+      const w = Math.max(L.name.length * 14.5, L.gloss.length * 9.5, L.route.length * 11) + 30;
+      const yTop = yName - (L.route ? 46 : 26), yBot = yName + (L.gloss ? 30 : 10);
+      h += `<rect x="${x - w / 2}" y="${yTop}" width="${w}" height="${yBot - yTop}" rx="12" fill="#f6eedb" opacity="0.82"/>`;
       if (L.route) h += `<text x="${x}" y="${yName - 26}" class="regroute" text-anchor="middle">${esc(L.route)}</text>`;
       h += `<text x="${x}" y="${yName}" class="regname" text-anchor="middle">${esc(L.name)}</text>`;
       if (L.gloss) h += `<text x="${x}" y="${yName + 21}" class="reggloss" text-anchor="middle">${esc(L.gloss)}</text>`;
@@ -194,7 +202,9 @@
       if (s.type === "S" || s.type === "G") {
         const label = s.type === "S" ? t("start2") : t("finish");
         h += `<text x="${p.x}" y="${p.y + 8}" text-anchor="middle" class="sqicon">${s.type === "G" ? "★" : "▶"}</text>`;
-        h += `<text x="${p.x + (s.type === "S" ? 0 : -10)}" y="${p.y + 68}" text-anchor="middle" class="sqlabel">${esc(label)}</text>`;
+        const lx = p.x + (s.type === "S" ? 20 : -10), lw = label.length * 11 + 24;
+        h += `<rect x="${lx - lw / 2}" y="${p.y + 50}" width="${lw}" height="28" rx="10" fill="#f6eedb" opacity="0.85"/>`;
+        h += `<text x="${lx}" y="${p.y + 70}" text-anchor="middle" class="sqlabel">${esc(label)}</text>`;
       } else {
         h += `<text x="${p.x}" y="${p.y + 9}" text-anchor="middle" class="sqicon">${st.icon}</text>`;
       }
@@ -305,9 +315,15 @@
     });
   }
   const ok = (html, label) => show(html, [{ label: label || t("continue"), value: true, cls: "primary" }]);
-  function header(type, extra) {
-    const st = TYPE_STYLE[type];
-    return `<div class="cardhead" style="background:${st.fill}"><span>${st.icon}</span> ${t("type" + type)}${extra ? " · " + extra : ""}</div>`;
+  // Permanent card number shown in the corner, so players can say "remove card 312".
+  function cardNo(card) {
+    if (!card || !card.id) return "";
+    const base = { k: 0, f: 300, x: 500 }[card.id[0]] || 0;
+    return base + parseInt(card.id.slice(1), 10);
+  }
+  function header(type, extra, card) {
+    const st = TYPE_STYLE[type], no = cardNo(card);
+    return `<div class="cardhead" style="background:${st.fill}"><span>${st.icon}</span> ${t("type" + type)}${extra ? " · " + extra : ""}${no ? `<span class="cardno">${no}</span>` : ""}</div>`;
   }
   function researchBlock(text, src) {
     if (!text) return "";
@@ -441,18 +457,15 @@
   async function knowledgeCard(i) {
     const c = drawCard("K");
     if (!c) return;
-    const head = header("K", c.spice ? "🌶".repeat(c.spice) : "") + cardImg(c) + `<p class="q">${esc(c.q)}</p>`;
+    const head = header("K", c.spice ? "🌶".repeat(c.spice) : "", c) + cardImg(c) + `<p class="q">${esc(c.q)}</p>`;
     let bet = 0;
     if (settings.betting) {
       const r = await show(head + `<p class="note">${t("betPrompt")}<br>${t("betRule")}</p>`,
-        [1, 2, 3].map((b) => ({ label: t("betN", { n: b }), value: b })).concat([{ label: t("skip"), value: "skip", cls: "ghost" }]));
-      if (r === "skip") return;
+        [1, 2, 3].map((b) => ({ label: t("betN", { n: b }), value: b })));
       bet = r;
     }
     const order = shuffle(c.opts.map((o, k) => k));
-    const pick = await show(head, order.map((k) => ({ label: esc(c.opts[k]), value: k, cls: "opt" }))
-      .concat(settings.betting ? [] : [{ label: t("skip"), value: "skip", cls: "ghost" }]), { btnCls: "col" });
-    if (pick === "skip") return;
+    const pick = await show(head, order.map((k) => ({ label: esc(c.opts[k]), value: k, cls: "opt" })), { btnCls: "col" });
     const right = pick === c.a;
     const n = settings.betting ? (right ? 1 + bet : -bet) : (right ? 2 : 0);
     const pl = S.players[i];
@@ -460,7 +473,7 @@
     if (settings.betting) { pl.stats.betSum += bet; pl.stats.betNet += n; }
     S.kHistory.push({ q: c.q, right: right ? [i] : [] });
     const summary = await applyMoves([{ i, n }]);
-    await ok(header("K") + `<p class="q">${esc(c.q)}</p>
+    await ok(header("K", "", c) + `<p class="q">${esc(c.q)}</p>
       <p class="verdict ${right ? "good" : "bad"}">${right ? t("correct") : t("wrong")} ${t("answerWas", { a: esc(c.opts[c.a]) })}</p>
       <p>${esc(c.exp || "")}</p>${c.src ? `<p class="src">${t("source")}: ${esc(c.src)}</p>` : ""}<p class="moves">${summary}</p>`);
   }
@@ -481,12 +494,13 @@
     const c = drawCard("F");
     if (!c) return;
     const mode = c.mode === "private" ? "private" : "group";
-    const qHtml = (who) => header("F", c.spice ? "🌶".repeat(c.spice) : "") + cardImg(c) +
+    const qHtml = (who) => header("F", c.spice ? "🌶".repeat(c.spice) : "", c) + cardImg(c) +
       `<p class="subject">${t("subjectIs", { name: pname(subject) })}</p><p class="q">${esc(c.q)}</p>` +
       (c.fmt === "scale" ? `<p class="note">${t("scaleHint")}</p>` : "") + (who || "");
     const go = await show(qHtml(`<p>${t("subjectFirst", { name: pname(subject) })} ${mode === "group" ? t("groupPredict", { name: pname(subject) }) : t("privatePredict")}</p>`),
-      [{ label: t("continue"), value: "go", cls: "primary" }, { label: t("skip"), value: "skip", cls: "ghost" }]);
-    if (go === "skip") return;
+      [{ label: t("continue"), value: "go", cls: "primary" }].concat(S.players[subject].skips > 0 ?
+        [{ label: t("skipLeft", { n: S.players[subject].skips }), value: "skip", cls: "ghost" }] : []));
+    if (go === "skip") { S.players[subject].skips--; saveGame(); return; }
     const options = friendOptions(c, subject);
     const actual = await collectPrivate(subject, qHtml(), options);
     let insight = null;
@@ -520,7 +534,7 @@
     await show(qHtml(), [{ label: t("revealBtn"), value: true, cls: "primary big" }]);
     const summary = await applyMoves(moves);
     clearAnswered();
-    await ok(header("F") + `<p class="q">${esc(c.q)}</p>
+    await ok(header("F", "", c) + `<p class="q">${esc(c.q)}</p>
       <div class="reveal"><div class="actual">${t("actual", { name: pname(subject) })}: <b>${labelOf(c, actual)}</b></div>${lines.map((l) => `<div>${l}</div>`).join("")}</div>
       <p class="moves">${summary}</p>${researchBlock(c.research, c.src)}`);
   }
@@ -530,9 +544,8 @@
     const c = drawCard("X");
     if (!c) return;
     const back = c.back || 2;
-    const body = header("X") + cardImg(c) + `<p class="q">${esc(c.q)}</p><p class="verdict bad">${t("moveBack", { name: pname(i), n: back })}</p>` + researchBlock(c.research, c.src);
-    const r = await show(body, [{ label: t("accept"), value: "accept", cls: "primary" }, { label: t("confess"), value: "confess" }, { label: t("skip"), value: "skip", cls: "ghost" }]);
-    if (r === "skip") return;
+    const body = header("X", "", c) + cardImg(c) + `<p class="q">${esc(c.q)}</p><p class="verdict bad">${t("moveBack", { name: pname(i), n: back })}</p>` + researchBlock(c.research, c.src);
+    const r = await show(body, [{ label: t("accept"), value: "accept", cls: "primary" }, { label: t("confess"), value: "confess" }]);
     let n = back;
     if (r === "confess") {
       const v = await show(header("X") + `<p>${t("confessVote")}</p>`, [{ label: t("approved"), value: true, cls: "primary" }, { label: t("rejected"), value: false }]);
@@ -691,7 +704,7 @@
   function startGame() {
     const pls = settings.players.map((p, k) => ({
       name: p.name.trim() || `${t("playerName")} ${k + 1}`, pawn: p.pawn, color: PLAYER_COLORS[k], pos: 0,
-      stuck: false, marshmallow: false,
+      stuck: false, marshmallow: false, skips: 2,
       stats: { kTotal: 0, kRight: 0, betSum: 0, betNet: 0, predTotal: 0, predRight: 0, subjTimes: 0, subjGuessed: 0, faux: 0 }
     }));
     S = { players: pls, turn: 0, squares: buildSquares(settings.experiments), startTime: Date.now(), drawn: [], kHistory: [], winner: null, answered: {} };

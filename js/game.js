@@ -22,6 +22,7 @@
   ];
   const EXPERIMENTS = ["ultimatum", "pd", "marshmallow", "bystander", "helpless", "replication", "placebo"];
   const IMG_V = 3;                   // raise when a card picture is replaced, so browsers fetch the new one
+  const MODAL_ARM_MS = 600;          // buttons on a newly shown card ignore taps for this long
   const STEP_MS = 420;               // time a pawn takes per square when it moves
   const LAND_PAUSE_MS = 2000;        // pause between landing on a square and showing its card
   const SPICY_SHARE = 0.25;          // share of K/F draws taken from the spicy pool when spicy > 0
@@ -337,7 +338,11 @@
       box.querySelectorAll("[data-toggle]").forEach((el) => el.addEventListener("click", () => {
         const tgt = box.querySelector(el.dataset.toggle); tgt.classList.toggle("hidden");
       }));
+      // Ignore taps for a moment after a card appears, so the second half of a double click
+      // (or a held finger) on the previous card cannot choose a button on this one unseen.
+      const openedAt = Date.now();
       box.querySelectorAll(".btns .btn").forEach((el) => el.addEventListener("click", () => {
+        if (Date.now() - openedAt < MODAL_ARM_MS) return;
         const b = buttons[+el.dataset.k];
         if (b.keepOpen) { b.onClick && b.onClick(el); return; }
         finish(b.value);

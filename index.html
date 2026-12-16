@@ -77,7 +77,10 @@
   .sqicon { font-size: 28px; fill: #fff; font-weight: bold; font-family: Georgia, serif; }
   .sqlabel { font-size: 20px; font-weight: bold; fill: #3b2c1c; font-family: Georgia, serif; }
   .pawn { transition: transform .2s; }
-  .pawn.active circle { filter: drop-shadow(0 0 8px #fff); }
+  .pawn .halo { opacity:.7; filter: blur(4px); transform-origin: 26px 26px; animation: pawnpulse 1.8s ease-in-out infinite; }
+  .pawn.active .halo { opacity:.9; animation-duration: 1.1s; }
+  @keyframes pawnpulse { 0%,100% { transform: scale(.95); opacity:.5; } 50% { transform: scale(1.3); opacity:1; } }
+  @media (prefers-reduced-motion: reduce) { .pawn .halo { animation: none; } }
 
   /* modal */
   #modal { position: fixed; inset: 0; background: rgba(20,14,8,.72); display:none; align-items:center; justify-content:center; z-index: 10; padding: 2vh 2vw; }

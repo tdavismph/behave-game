@@ -275,10 +275,11 @@
     S.players.forEach((pl, i) => { (byPos[pl.pos] = byPos[pl.pos] || []).push(i); });
     S.players.forEach((pl, i) => {
       const p = squarePos(pl.pos), group = byPos[pl.pos], k = group.indexOf(i), n = group.length;
-      const off = n > 1 ? (k - (n - 1) / 2) * 30 : 0;
-      const x = p.x + off - 26, y = p.y - 44;
+      const off = n > 1 ? (k - (n - 1) / 2) * 40 : 0;
+      const x = p.x + off - 35, y = p.y - 62;
       const pw = pawnOf(pl.pawn);
-      h += `<g class="pawn ${i === S.turn ? "active" : ""}" transform="translate(${x},${y})">
+      h += `<g class="pawn ${i === S.turn ? "active" : ""}" transform="translate(${x},${y}) scale(1.35)">
+        <circle class="halo" cx="26" cy="26" r="36" fill="${pl.color}" style="animation-delay:${-i * 0.45}s"/>
         <circle cx="26" cy="26" r="27" fill="#fff" stroke="${pl.color}" stroke-width="6"/>
         <text x="26" y="36" text-anchor="middle" font-size="28">${pw.emoji}</text>
         <image href="images/pawns/${pw.id}.png" x="2" y="2" width="48" height="48" clip-path="circle(24px at 24px 24px)" onerror="this.remove()"/>

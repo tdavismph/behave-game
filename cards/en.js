@@ -274,7 +274,7 @@ window.CARDS = [
 { id:"k205", t:"K", spice:2, q:"Masters and Johnson's four phases of sexual response are excitement, plateau, orgasm and what?",
   opts:["Resolution","Regret","Repetition","Sleep"], a:0,
   exp:"Based on laboratory observation of hundreds of volunteers.", src:"Masters & Johnson (1966)" },
-{ id:"k206", t:"K", spice:2, q:"The 'Coolidge effect' (renewed sexual interest with a new partner) is named after a joke about US President Calvin Coolidge visiting what?",
+{ id:"k206", t:"K", spice:2, img:true, q:"The 'Coolidge effect' (renewed sexual interest with a new partner) is named after a joke about US President Calvin Coolidge visiting what?",
   opts:["A chicken farm","A brothel","A zoo","A dairy"], a:0,
   exp:"Told that a rooster mates dozens of times a day, Mrs Coolidge reportedly said 'Tell that to the President'. The story is probably apocryphal.", src:"Popular anecdote; Beach & Jordan (1956)" },
 { id:"k207", t:"K", spice:2, q:"Around 2010 to 2014, roughly how often did American adults report having sex, on average?",

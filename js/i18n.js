@@ -149,7 +149,7 @@ window.I18N = {
     pickPlayer: "Pick a player",
     infoLanguage: "The language for all cards and instructions. Map place names that are German keep their German name with a translation underneath.",
     infoSpelling: "British or American spelling and vocabulary (for example, Mum or Mom, colour or color).",
-    infoSpicy: "Adds questions about flirting, romance and sex. Un poco is mild and suitable for most mixed company. Sí, por favor is moderate. NSFW is frank and adult. About one in four Knowledge and Know Your Friends cards will be spicy. Any player can skip a card they would rather not answer.",
+    infoSpicy: "Adds questions about flirting, romance and sex. Un poco is mild and suitable for most mixed company. Sí, por favor is moderate. NSFW is frank and adult. About one in four Knowledge and Know Your Friends cards will be spicy. On Know Your Friends cards, a player can use one of their 2 skips on a question they would rather not answer.",
     infoExperiments: "Adds green squares based on classic experiments, such as the Ultimatum Game, the Prisoner's Dilemma, the Marshmallow Test and a Bystander Alarm where the fastest helper wins. Switch off for a simpler game.",
     infoBetting: "Before seeing the answer options on a Knowledge card, the player bets 1, 2 or 3 squares on being right. Right: move forward 1 plus the bet. Wrong: move back by the bet. At the end, the game names the Most Overconfident player.",
     infoShuffle: "When the tablet is mirrored to a TV, others could see where a finger taps. With this on, the buttons for private answers appear in a different random order each time, so the position gives nothing away.",

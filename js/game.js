@@ -98,10 +98,16 @@
     markUsed(card.id); S.drawn.push(card.id);
     return localize(card);
   }
+  // Card pictures live in images/cards/<card id>.jpg. Faux Pas cards always try one;
+  // other cards only when they carry img:true (or an explicit file name).
   function cardImg(card) {
-    if (!card.img) return "";
-    return `<div class="cardimg"><img src="images/cards/${card.img}" alt="" onerror="this.parentNode.remove()"></div>`;
+    let file = null;
+    if (typeof card.img === "string") file = card.img.replace(/\.png$/, ".jpg");
+    else if (card.img || card.t === "X") file = card.id + ".jpg";
+    if (!file) return "";
+    return `<div class="cardimg"><img src="images/cards/${file}" alt="" onerror="this.parentNode.remove()"></div>`;
   }
+  let curExp = null; // experiment currently being played, for its picture
 
   // ---------- board ----------
   function buildSquares(experimentsOn) {
@@ -336,7 +342,8 @@
   }
   function header(type, extra, card) {
     const st = TYPE_STYLE[type], no = cardNo(card);
-    return `<div class="cardhead" style="background:${st.fill}"><span>${st.icon}</span> ${t("type" + type)}${extra ? " · " + extra : ""}${no ? `<span class="cardno">${no}</span>` : ""}</div>`;
+    const pic = type === "E" && curExp ? `<div class="cardimg"><img src="images/exp/${curExp}.jpg" alt="" onerror="this.parentNode.remove()"></div>` : "";
+    return `<div class="cardhead" style="background:${st.fill}"><span>${st.icon}</span> ${t("type" + type)}${extra ? " · " + extra : ""}${no ? `<span class="cardno">${no}</span>` : ""}</div>` + pic;
   }
   function researchBlock(text, src) {
     if (!text) return "";
@@ -577,6 +584,10 @@
       others.map((k) => ({ label: esc(S.players[k].name), value: k, style: `background:${S.players[k].color};color:#fff` })));
   }
   async function experiment(i, kind) {
+    curExp = kind;
+    try { return await runExperiment(i, kind); } finally { curExp = null; }
+  }
+  async function runExperiment(i, kind) {
     const name = pname(i);
     if (kind === "ultimatum") {
       const o = await pickOther(i, t("ultTitle"), t("ultText", { name }));

@@ -541,7 +541,25 @@
     let at = 0, gap = 0.045;
     while (at < 2.75) { sndTick(at, 0.08); at += gap; gap *= 1.09; }
   }
+  // Winner music: a recorded trumpet fanfare (audio/win.mp3), played through the same audio context as the
+  // other sounds so that it obeys the mute button. If the file has not loaded, the synthesised jingle plays.
+  let winBuf = null, winLoading = false;
+  function loadWin() {
+    const a = audio(); if (!a || winBuf || winLoading) return;
+    winLoading = true;
+    fetch("audio/win.mp3?v=1").then((r) => r.arrayBuffer())
+      .then((d) => new Promise((ok, no) => a.decodeAudioData(d, ok, no)))
+      .then((b) => { winBuf = b; }).catch(() => { winLoading = false; });
+  }
+  document.addEventListener("pointerdown", loadWin, { passive: true });
   function sndWin() {
+    const a = audio();
+    if (a && winBuf) {
+      const src = a.createBufferSource(), g = a.createGain();
+      src.buffer = winBuf; g.gain.value = 0.9; src.connect(g).connect(a.destination); src.start();
+      window.__winPlayed = "file"; return;
+    }
+    window.__winPlayed = "synth";
     const notes = [523, 659, 784, 1047, 784, 1047, 1319];
     notes.forEach((f, k) => { tone(f, k * 0.14, 0.3, "triangle", 0.22); tone(f / 2, k * 0.14, 0.3, "sine", 0.12); });
     [523, 659, 784, 1047, 1568].forEach((f) => tone(f, notes.length * 0.14, 1.4, "triangle", 0.14));

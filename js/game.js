@@ -496,9 +496,27 @@
   // Old board-game spinner: the dial stays still and the arrow turns about a brass grommet.
 
   // ---------- Sound (synthesised with Web Audio, no files) and fireworks ----------
-  let actx = null;
+  let actx = null, mediaSet = false;
+  // iPhones and iPads treat Web Audio as "ambient" sound: it is silenced by the silent switch and is not
+  // sent to a TV over AirPlay or screen mirroring. Declaring the page's audio as media playback fixes both.
+  // Older iOS versions lack that setting; there a silent looping audio element has the same effect.
+  function asMedia() {
+    if (mediaSet) return; mediaSet = true;
+    try {
+      if (navigator.audioSession) { navigator.audioSession.type = "playback"; return; }
+      if (!/iP(hone|ad|od)|Macintosh/.test(navigator.userAgent) || !("ontouchend" in document)) return;
+      const n = 4410, b = new Uint8Array(44 + n), v = new DataView(b.buffer); // half a second of silence, 8-bit mono WAV
+      "RIFF".split("").forEach((c, k) => b[k] = c.charCodeAt(0)); v.setUint32(4, 36 + n, true);
+      "WAVEfmt ".split("").forEach((c, k) => b[8 + k] = c.charCodeAt(0)); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+      v.setUint32(24, 8820, true); v.setUint32(28, 8820, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true);
+      "data".split("").forEach((c, k) => b[36 + k] = c.charCodeAt(0)); v.setUint32(40, n, true); b.fill(128, 44);
+      const el = new Audio(URL.createObjectURL(new Blob([b], { type: "audio/wav" })));
+      el.loop = true; el.setAttribute("playsinline", ""); el.play().catch(() => { mediaSet = false; });
+    } catch (e) {}
+  }
   function audio() {
     if (settings.mute) return null;
+    asMedia();
     try {
       if (!actx) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null; actx = new AC(); }
       if (actx.state === "suspended") actx.resume();

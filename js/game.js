@@ -142,41 +142,59 @@
     E: { fill: "#27ae60", icon: "🧪" }, S: { fill: "#555", icon: "" }, G: { fill: "#c9a400", icon: "★" }
   };
 
+  function regionLabel(r) {
+    const lang = settings.lang;
+    const name = r.german ? r.name.de : (r.name[lang] || r.name.en);
+    const gloss = r.german && lang !== "de" && r.gloss ? (r.gloss[lang] || r.gloss.en) : "";
+    const route = r.route ? (r.route[lang] || r.route.en) : "";
+    return { name: sp(name), gloss: sp(gloss), route };
+  }
   function renderBoard() {
     const svg = $("#board");
-    const regions = window.REGIONS || [];
-    let h = `<defs><filter id="blur"><feGaussianBlur stdDeviation="28"/></filter>
+    const regions = window.REGIONS || [], terrain = window.TERRAIN || {};
+    let h = `<defs><filter id="blur"><feGaussianBlur stdDeviation="26"/></filter>
       <pattern id="paper" width="40" height="40" patternUnits="userSpaceOnUse"><rect width="40" height="40" fill="#f3ead7"/><circle cx="6" cy="8" r="1" fill="#e2d6bb"/><circle cx="26" cy="30" r="1.2" fill="#e5d9c0"/></pattern></defs>
       <rect x="0" y="0" width="1600" height="1000" fill="url(#paper)"/>`;
-    // region blobs
-    regions.forEach((r) => {
-      const pts = []; for (let i = r.from; i <= r.to; i++) pts.push(squarePos(i));
-      const cx = pts.reduce((a, p) => a + p.x, 0) / pts.length, cy = pts.reduce((a, p) => a + p.y, 0) / pts.length;
-      const w = Math.max(...pts.map((p) => p.x)) - Math.min(...pts.map((p) => p.x)) + 170;
-      h += `<ellipse cx="${cx}" cy="${cy}" rx="${w / 2}" ry="95" fill="${r.color}" opacity="0.55" filter="url(#blur)"/>`;
+    const span = (r) => { const pts = []; for (let i = r.from; i <= r.to; i++) pts.push(squarePos(i));
+      return { pts, x0: Math.min(...pts.map((p) => p.x)), x1: Math.max(...pts.map((p) => p.x)), y: pts.reduce((a, p) => a + p.y, 0) / pts.length }; };
+    // region colour fields
+    regions.forEach((r) => { const s = span(r);
+      h += `<ellipse cx="${(s.x0 + s.x1) / 2}" cy="${s.y + 10}" rx="${(s.x1 - s.x0) / 2 + 95}" ry="92" fill="${r.color}" opacity="0.6" filter="url(#blur)"/>`; });
+    // mountains and scenery
+    regions.forEach((r, ri) => { const s = span(r), ter = terrain[r.terrain] || { deco: [] };
+      if (ter.mountains) {
+        for (let k = 0; k < 4; k++) {
+          const mx = s.x0 + 30 + k * (s.x1 - s.x0 - 60) / 3, base = s.y + 60, ht = 80 + ((k * 37 + ri * 13) % 35);
+          h += `<path d="M${mx - 60} ${base} L${mx} ${base - ht} L${mx + 60} ${base} Z" fill="#8a97a8" opacity="0.35"/>`;
+          h += `<path d="M${mx - 22} ${base - ht + 31} L${mx} ${base - ht} L${mx + 22} ${base - ht + 31} L${mx + 8} ${base - ht + 24} L${mx - 6} ${base - ht + 33} Z" fill="#fff" opacity="0.8"/>`;
+        }
+      }
+      ter.deco.forEach((e, k) => {
+        const a = s.pts[Math.min(k, s.pts.length - 2)], b = s.pts[Math.min(k + 1, s.pts.length - 1)];
+        h += `<text x="${(a.x + b.x) / 2}" y="${(a.y + b.y) / 2 + 44}" text-anchor="middle" font-size="22" opacity="0.8">${e}</text>`;
+      });
     });
     // trail
     let d = ""; for (let i = 0; i < N_SQUARES; i++) { const p = squarePos(i); d += (i ? "L" : "M") + p.x + " " + p.y + " "; }
-    h += `<path d="${d}" fill="none" stroke="#8b6f47" stroke-width="10" stroke-dasharray="4 14" stroke-linecap="round" opacity="0.7"/>`;
+    h += `<path d="${d}" fill="none" stroke="#b79f7a" stroke-width="22" stroke-linejoin="round" stroke-linecap="round" opacity="0.55"/>`;
+    h += `<path d="${d}" fill="none" stroke="#8b6f47" stroke-width="3" stroke-dasharray="2 10" stroke-linecap="round" opacity="0.6"/>`;
     // region labels
-    regions.forEach((r) => {
-      const pts = []; for (let k = r.from; k <= r.to; k++) pts.push(squarePos(k));
-      const x = (Math.min(...pts.map((p) => p.x)) + Math.max(...pts.map((p) => p.x))) / 2, y = Math.min(...pts.map((p) => p.y)) - 52;
-      const name = r.german ? r.name.de : (r.name[settings.lang] || r.name.en);
-      const gloss = r.gloss ? (r.gloss[settings.lang] || r.gloss.en) : "";
-      const showGloss = gloss && !(settings.lang === "de" && r.german);
-      h += `<text x="${x}" y="${y}" class="regname" text-anchor="middle">${esc(sp(name))}</text>`;
-      if (showGloss) h += `<text x="${x}" y="${y + 22}" class="reggloss" text-anchor="middle">${esc(sp(gloss))}</text>`;
+    regions.forEach((r) => { const s = span(r), L = regionLabel(r), x = (s.x0 + s.x1) / 2, top = Math.min(...s.pts.map((p) => p.y));
+      const yName = L.gloss ? top - 66 : top - 52;
+      if (L.route) h += `<text x="${x}" y="${yName - 26}" class="regroute" text-anchor="middle">${esc(L.route)}</text>`;
+      h += `<text x="${x}" y="${yName}" class="regname" text-anchor="middle">${esc(L.name)}</text>`;
+      if (L.gloss) h += `<text x="${x}" y="${yName + 21}" class="reggloss" text-anchor="middle">${esc(L.gloss)}</text>`;
     });
+    h += `<g id="steps"></g>`;
     // squares
     S.squares.forEach((s, i) => {
       const p = squarePos(i), st = TYPE_STYLE[s.type];
-      const r = s.type === "S" || s.type === "G" ? 44 : 32;
+      const r = s.type === "S" || s.type === "G" ? 44 : 30;
       h += `<g class="sq" data-i="${i}"><circle cx="${p.x}" cy="${p.y}" r="${r}" fill="${st.fill}" stroke="#fff" stroke-width="4"/>`;
       if (s.type === "S" || s.type === "G") {
         const label = s.type === "S" ? t("start2") : t("finish");
         h += `<text x="${p.x}" y="${p.y + 8}" text-anchor="middle" class="sqicon">${s.type === "G" ? "★" : "▶"}</text>`;
-        h += `<text x="${p.x}" y="${p.y + 66}" text-anchor="middle" class="sqlabel">${esc(label)}</text>`;
+        h += `<text x="${p.x + (s.type === "S" ? 0 : -10)}" y="${p.y + 68}" text-anchor="middle" class="sqlabel">${esc(label)}</text>`;
       } else {
         h += `<text x="${p.x}" y="${p.y + 9}" text-anchor="middle" class="sqicon">${st.icon}</text>`;
       }
@@ -184,7 +202,41 @@
     });
     h += `<g id="pawns"></g>`;
     svg.innerHTML = h;
-    renderPawns();
+    renderSteps(); renderPawns();
+  }
+
+  // ---------- footsteps ----------
+  // Each player keeps a list of moves {from, to}. Forward moves leave prints along the trail in the
+  // player's own lane; backward moves leave prints on a loop outside the trail.
+  function pathPoint(f) {
+    const i = Math.max(0, Math.min(N_SQUARES - 2, Math.floor(f))), u = f - i;
+    const a = squarePos(i), b = squarePos(i + 1);
+    const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy) || 1;
+    return { x: a.x + dx * u, y: a.y + dy * u, tx: dx / len, ty: dy / len };
+  }
+  function renderSteps() {
+    const g = $("#steps"); if (!g || !S) return;
+    let h = "";
+    S.players.forEach((pl, pi) => {
+      const lane = (pi - (S.players.length - 1) / 2) * 7;
+      (pl.trail || []).forEach((mv) => {
+        if (mv.from === mv.to) return;
+        const back = mv.to < mv.from, n = Math.max(2, Math.round(Math.abs(mv.to - mv.from) * 3.5));
+        for (let k = 1; k < n; k++) {
+          const f = mv.from + (mv.to - mv.from) * (k / n);
+          const p = pathPoint(f);
+          // backward prints swing out in an arc beside the trail
+          const bulge = back ? 30 + 26 * Math.sin(Math.PI * k / n) : 0;
+          const side = (k % 2 ? 1 : -1) * 4;
+          const off = lane + bulge + side;
+          const x = p.x - p.ty * off, y = p.y + p.tx * off;
+          let ang = Math.atan2(p.ty, p.tx) * 180 / Math.PI + 90;
+          if (back) ang += 180;
+          h += `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="3.4" ry="6" fill="${pl.color}" opacity="0.85" transform="rotate(${ang.toFixed(0)} ${x.toFixed(1)} ${y.toFixed(1)})"/>`;
+        }
+      });
+    });
+    g.innerHTML = h;
   }
   function renderPawns() {
     const g = $("#pawns"); if (!g) return;
@@ -283,7 +335,9 @@
     const pl = S.players[i];
     const target = Math.max(0, Math.min(N_SQUARES - 1, pl.pos + n));
     const step = target > pl.pos ? 1 : -1;
-    while (pl.pos !== target) { pl.pos += step; renderPawns(); await sleep(silent ? 60 : 220); }
+    pl.trail = pl.trail || [];
+    const mv = { from: pl.pos, to: pl.pos }; if (target !== pl.pos) pl.trail.push(mv);
+    while (pl.pos !== target) { pl.pos += step; mv.to = pl.pos; renderSteps(); renderPawns(); await sleep(silent ? 90 : 220); }
     renderPanel(); saveGame();
     if (pl.pos === N_SQUARES - 1 && S.winner == null) S.winner = i;
   }
@@ -576,6 +630,11 @@
   }
 
   // ---------- setup ----------
+  let infoSeq = 0;
+  function info(key) {
+    const id = "inf" + (infoSeq++);
+    return `<span class="info" data-info="${id}" role="button" aria-label="info">i</span><span id="${id}" class="infotext hidden" style="display:block">${t(key)}</span>`;
+  }
   function showSetup() {
     $("#game").classList.add("hidden");
     const el = $("#setup"); el.classList.remove("hidden");
@@ -586,21 +645,21 @@
       ${saved ? `<button class="btn primary big" id="resume">${t("resume")}</button>` : ""}
       <div class="setupgrid">
         <section>
-          <label>${t("language")}</label>
+          <label>${t("language")}${info("infoLanguage")}</label>
           <div class="seg">${langs.map((l) => `<button class="segb ${settings.lang === l[0] ? "on" : ""}" data-lang="${l[0]}">${l[1]}</button>`).join("")}</div>
-          ${settings.lang === "en" ? `<label>${t("spelling")}</label><div class="seg">
+          ${settings.lang === "en" ? `<label>${t("spelling")}${info("infoSpelling")}</label><div class="seg">
             <button class="segb ${settings.spelling === "UK" ? "on" : ""}" data-sp="UK">${t("british")}</button>
             <button class="segb ${settings.spelling === "US" ? "on" : ""}" data-sp="US">${t("american")}</button></div>` : ""}
-          <label>${t("spicy")}</label>
+          <label>${t("spicy")}${info("infoSpicy")}</label>
           <div class="seg">${[0, 1, 2, 3].map((v) => `<button class="segb ${settings.spicy === v ? "on" : ""}" data-spicy="${v}">${"🌶".repeat(v) || "🚫"} ${t("spicy" + v)}</button>`).join("")}</div>
-          <label class="chk"><input type="checkbox" id="optExp" ${settings.experiments ? "checked" : ""}> ${t("experiments")}</label>
-          <label class="chk"><input type="checkbox" id="optBet" ${settings.betting ? "checked" : ""}> ${t("betting")}</label>
-          <label class="chk"><input type="checkbox" id="optShuf" ${settings.shuffle ? "checked" : ""}> ${t("shuffle")}</label>
-          <label>${t("timeLimit")} <input type="number" id="optTime" min="0" max="240" value="${settings.timeLimit}"></label>
-          <button class="btn ghost small" id="resetDeck">${t("resetDeck")}</button>
+          <label class="chk"><input type="checkbox" id="optExp" ${settings.experiments ? "checked" : ""}> ${t("experiments")}${info("infoExperiments")}</label>
+          <label class="chk"><input type="checkbox" id="optBet" ${settings.betting ? "checked" : ""}> ${t("betting")}${info("infoBetting")}</label>
+          <label class="chk"><input type="checkbox" id="optShuf" ${settings.shuffle ? "checked" : ""}> ${t("shuffle")}${info("infoShuffle")}</label>
+          <label>${t("timeLimit")} <input type="number" id="optTime" min="0" max="240" value="${settings.timeLimit}">${info("infoTime")}</label>
+          <button class="btn ghost small" id="resetDeck">${t("resetDeck")}</button>${info("infoReset")}
         </section>
         <section>
-          <label>${t("players")}</label>
+          <label>${t("players")}${info("infoPlayers")}</label>
           <div id="plsetup">${settings.players.map((p, k) => `
             <div class="plrow" style="--c:${PLAYER_COLORS[k]}">
               <span class="dot"></span>
@@ -612,6 +671,7 @@
           <button class="btn primary big" id="startbtn">${t("start")}</button>
         </section>
       </div>`;
+    el.querySelectorAll("[data-info]").forEach((b) => b.onclick = (e) => { e.preventDefault(); e.stopPropagation(); document.getElementById(b.dataset.info).classList.toggle("hidden"); });
     const rerender = () => { saveSettings(); showSetup(); };
     el.querySelectorAll("[data-lang]").forEach((b) => b.onclick = () => { settings.lang = b.dataset.lang; rerender(); });
     el.querySelectorAll("[data-sp]").forEach((b) => b.onclick = () => { settings.spelling = b.dataset.sp; rerender(); });
@@ -654,6 +714,6 @@
     showSetup();
   });
   // exposed for testing
-  window.__behave = { get state() { return S; }, render: () => { renderPawns(); renderPanel(); },
+  window.__behave = { get state() { return S; }, render: () => { renderSteps(); renderPawns(); renderPanel(); },
     test: { K: () => knowledgeCard(S.turn), F: () => friendsCard(S.turn), X: () => fauxPasCard(S.turn), E: (k) => experiment(S.turn, k) }, settings, t, drawCard: (ty) => drawCard(ty) };
 })();

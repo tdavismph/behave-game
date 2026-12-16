@@ -145,6 +145,16 @@ window.I18N = {
     resetDeck: "Reset card history",
     stuckBadge: "stuck",
     waitingBadge: "marshmallow",
-    pickPlayer: "Pick a player"
+    pickPlayer: "Pick a player",
+    infoLanguage: "The language for all cards and instructions. Map place names that are German keep their German name with a translation underneath.",
+    infoSpelling: "British or American spelling and vocabulary (for example, Mum or Mom, colour or color).",
+    infoSpicy: "Adds questions about flirting, romance and sex. Un poco is mild and suitable for most mixed company. Sí, por favor is moderate. NSFW is frank and adult. About one in four Knowledge and Know Your Friends cards will be spicy. Any player can skip a card they would rather not answer.",
+    infoExperiments: "Adds green squares based on classic experiments, such as the Ultimatum Game, the Prisoner's Dilemma, the Marshmallow Test and a Bystander Alarm where the fastest helper wins. Switch off for a simpler game.",
+    infoBetting: "Before seeing the answer options on a Knowledge card, the player bets 1, 2 or 3 squares on being right. Right: move forward 1 plus the bet. Wrong: move back by the bet. At the end, the game names the Most Overconfident player.",
+    infoShuffle: "When the tablet is mirrored to a TV, others could see where a finger taps. With this on, the buttons for private answers appear in a different random order each time, so the position gives nothing away.",
+    infoTime: "When this many minutes have passed, the game names the player furthest along as the winner. You can accept that or keep playing to the finish. Set 0 for no time limit.",
+    infoReset: "The game remembers which cards you have seen, so cards do not repeat until the deck runs out (about 5 games). This button forgets that history so all cards can come up again.",
+    infoPlayers: "Two to four players. Each player picks a pawn and a name; the game addresses players by name.",
+    infoSkip: "The player can decline a card they do not want to answer. Nobody moves and the turn ends."
   }
 };

@@ -40,7 +40,7 @@
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
   function loadSettings() {
-    const d = { lang: "en", spelling: "UK", spicy: 0, experiments: true, betting: true, shuffle: true, timeLimit: 45,
+    const d = { lang: "en", spelling: "UK", spicy: 0, mute: false, experiments: true, betting: true, shuffle: true, timeLimit: 45,
       players: [{ name: "", pawn: "rat_coat" }, { name: "", pawn: "brain" }, { name: "", pawn: "bell" }, { name: "", pawn: "whoopee" }] };
     try { Object.assign(d, JSON.parse(localStorage.getItem(LS_SETTINGS) || "{}")); } catch (e) {}
     d.experiments = d.experiments === true ? 1 : (+d.experiments || 0); // 0 none, 1 some, 2 lots (older saves stored true/false)
@@ -385,7 +385,7 @@
     const step = target > pl.pos ? 1 : -1;
     pl.trail = pl.trail || [];
     const mv = { from: pl.pos, to: pl.pos }; if (target !== pl.pos) pl.trail.push(mv);
-    while (pl.pos !== target) { pl.pos += step; mv.to = pl.pos; renderSteps(); renderPawns(); await sleep(silent ? 90 : STEP_MS); }
+    while (pl.pos !== target) { pl.pos += step; mv.to = pl.pos; renderSteps(); renderPawns(); if (!silent) sndStep(); await sleep(silent ? 90 : STEP_MS); }
     renderPanel(); saveGame();
     if (pl.pos === N_SQUARES - 1 && S.winner == null) S.winner = i;
   }
@@ -417,6 +417,72 @@
 
   // ---------- spinner ----------
   // Old board-game spinner: the dial stays still and the arrow turns about a brass grommet.
+
+  // ---------- Sound (synthesised with Web Audio, no files) and fireworks ----------
+  let actx = null;
+  function audio() {
+    if (settings.mute) return null;
+    try {
+      if (!actx) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null; actx = new AC(); }
+      if (actx.state === "suspended") actx.resume();
+      return actx;
+    } catch (e) { return null; }
+  }
+  // phones only allow sound after a touch, so wake the audio on the first tap
+  document.addEventListener("pointerdown", () => { audio(); }, { passive: true });
+  function tone(freq, at, dur, type, vol, slideTo) {
+    const a = audio(); if (!a) return;
+    const o = a.createOscillator(), g = a.createGain(), t0 = a.currentTime + at;
+    o.type = type || "sine"; o.frequency.setValueAtTime(freq, t0);
+    if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol || 0.2, t0 + 0.006);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g); g.connect(a.destination); o.start(t0); o.stop(t0 + dur + 0.02);
+  }
+  const sndTick = (at, vol) => { tone(1900, at || 0, 0.03, "square", vol || 0.07, 900); };
+  const sndStep = () => { tone(520, 0, 0.07, "triangle", 0.28, 180); tone(1400, 0, 0.02, "square", 0.05); };
+  function sndSpin() {
+    // ratchet clicks that slow down with the arrow over 2.8 seconds
+    let at = 0, gap = 0.045;
+    while (at < 2.75) { sndTick(at, 0.08); at += gap; gap *= 1.09; }
+  }
+  function sndWin() {
+    const notes = [523, 659, 784, 1047, 784, 1047, 1319];
+    notes.forEach((f, k) => { tone(f, k * 0.14, 0.3, "triangle", 0.22); tone(f / 2, k * 0.14, 0.3, "sine", 0.12); });
+    [523, 659, 784, 1047, 1568].forEach((f) => tone(f, notes.length * 0.14, 1.4, "triangle", 0.14));
+  }
+  function sndBang(at) { tone(140, at, 0.35, "sine", 0.25, 40); tone(2400, at + 0.05, 0.25, "square", 0.02, 600); }
+  function muteLabel() { const b = $("#mutebtn"); if (b) { b.textContent = settings.mute ? "🔇" : "🔊"; b.setAttribute("aria-label", t(settings.mute ? "soundOff" : "soundOn")); b.title = t(settings.mute ? "soundOff" : "soundOn"); } }
+  function toggleMute() { settings.mute = !settings.mute; saveSettings(); if (settings.mute && actx) actx.suspend(); muteLabel(); if (!settings.mute) sndTick(); }
+
+  function fireworks(ms) {
+    const old = document.getElementById("fireworks"); if (old) old.remove();
+    const cv = document.createElement("canvas"); cv.id = "fireworks";
+    document.body.appendChild(cv);
+    const g = cv.getContext("2d"), cols = ["#ffd24a", "#ff5a4f", "#5ad1c0", "#b78cff", "#6fb0ff", "#ffffff", "#ff9a3c"];
+    let W, H; const size = () => { W = cv.width = window.innerWidth; H = cv.height = window.innerHeight; }; size();
+    let parts = [], rockets = [], last = performance.now(), nextLaunch = 0; const end = last + (ms || 7000);
+    function burst(x, y) {
+      const c = cols[rand(cols.length)], c2 = cols[rand(cols.length)], n = 70 + rand(40), sp = 2.5 + Math.random() * 3;
+      for (let k = 0; k < n; k++) { const a = Math.random() * 6.283, v = sp * (0.35 + Math.random() * 0.75);
+        parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, c: k % 4 ? c : c2 }); }
+      sndBang(0);
+    }
+    function frame(now) {
+      const dt = Math.min(40, now - last) / 16.7; last = now;
+      if (W !== window.innerWidth || H !== window.innerHeight) size();
+      g.clearRect(0, 0, W, H);
+      if (now < end && now > nextLaunch) { rockets.push({ x: W * (0.12 + Math.random() * 0.76), y: H, vy: -(H / 62) * (0.8 + Math.random() * 0.35), ty: H * (0.12 + Math.random() * 0.35) }); nextLaunch = now + 260 + Math.random() * 480; }
+      rockets = rockets.filter((r) => { r.y += r.vy * dt; g.fillStyle = "#ffe9a8"; g.fillRect(r.x - 1.5, r.y, 3, 12); if (r.y <= r.ty) { burst(r.x, r.y); return false; } return true; });
+      parts = parts.filter((q) => { q.x += q.vx * dt; q.y += q.vy * dt; q.vy += 0.045 * dt; q.vx *= 0.985; q.vy *= 0.985; q.life -= 0.012 * dt;
+        if (q.life <= 0) return false; g.globalAlpha = Math.min(1, q.life * 1.4); g.fillStyle = q.c; g.beginPath(); g.arc(q.x, q.y, 2.6, 0, 6.283); g.fill(); return true; });
+      g.globalAlpha = 1;
+      if (now < end || parts.length || rockets.length) requestAnimationFrame(frame); else cv.remove();
+    }
+    requestAnimationFrame(frame);
+  }
+  function celebrate() { sndWin(); fireworks(7000); }
+
   function spinWheel() {
     return new Promise((resolve) => {
       const n = 1 + rand(6);
@@ -428,6 +494,7 @@
       S.spinAngle = base + 360 * 5 + (n - 1) * 60 + jitter;
       arrow.style.transition = "transform 2.8s cubic-bezier(.12,.6,.16,1)";
       arrow.style.transform = `rotate(${S.spinAngle}deg)`;
+      sndSpin();
       setTimeout(() => resolve(n), 2900);
     });
   }
@@ -754,6 +821,7 @@
       const st = P[0].stats, bonus = soloBonus(), total = (st.points || 0) + bonus;
       const prev = +(localStorage.getItem(LS_BEST) || 0), isBest = total > prev;
       if (isBest) localStorage.setItem(LS_BEST, String(total));
+      celebrate();
       await show(`<div class="winner" style="--c:${P[0].color}">${pawnHtml(P[0], 120)}<h1>${t("wins", { name: pname(0) })}</h1></div>
         <table class="awards">
           <tr><td>${t("soloCorrect")}</td><td>${st.kRight} / ${st.kTotal}</td></tr>
@@ -766,6 +834,7 @@
         </table>`, [{ label: t("newGame2"), value: true, cls: "primary" }], { cls: "wide" });
       S = null; showSetup(); return;
     }
+    celebrate();
     await show(`<div class="winner" style="--c:${P[w].color}">${pawnHtml(P[w], 120)}<h1>${t("wins", { name: pname(w) })}</h1></div>
       <h3>${t("awards")}</h3><table class="awards">${awards.map(awardRow).join("")}</table>`,
       [{ label: t("newGame2"), value: true, cls: "primary" }], { cls: "wide" });
@@ -889,13 +958,14 @@
     $("#setup").classList.add("hidden"); $("#game").classList.remove("hidden");
     buildWheel(); renderBoard(); renderPanel(); tickTimer();
     spinReady(!busy);
-    $("#pausebtn").textContent = "⏸ " + t("pause"); $("#quitbtn").textContent = "✕ " + t("quit");
+    $("#pausebtn").textContent = "⏸ " + t("pause"); $("#quitbtn").textContent = "✕ " + t("quit"); muteLabel();
   }
 
   // ---------- wiring ----------
   window.addEventListener("DOMContentLoaded", () => {
     $("#spinner").addEventListener("click", takeTurn);
     $("#pausebtn").addEventListener("click", pauseGame);
+    $("#mutebtn").addEventListener("click", toggleMute);
     $("#quitbtn").addEventListener("click", quitGame);
     // A refresh in the middle of a game goes straight back to the game.
     const saved = localStorage.getItem(LS_GAME);

@@ -77,7 +77,8 @@
   .wheelnum { font-size: 34px; font-weight: bold; fill: #fff; font-family: Georgia, serif; }
   #lastspin { text-align:center; font-size: 26px; font-weight: bold; min-height: 30px; }
   #timer { text-align:center; font-size: 16px; color:#6b5a45; }
-  #gamebtns { margin-top:auto; display:flex; gap:10px; position:relative; z-index:20; } #gamebtns .btn { flex:1; }
+  #gamebtns { margin-top:auto; display:flex; gap:10px; position:relative; z-index:20; } #gamebtns .btn { flex:1; } #gamebtns #mutebtn { flex:0 0 auto; padding-left:12px; padding-right:12px; }
+  #fireworks { position:fixed; inset:0; width:100%; height:100%; pointer-events:none; z-index:60; }
   #overlay { position: fixed; inset: 0; background: rgba(20,14,8,.9); display:none; align-items:center; justify-content:center; z-index: 50; padding: 2vh 2vw; }
   #overlay.open { display:flex; } #overlay .modalbox { max-width: 520px; text-align:center; padding: 24px; }
 
@@ -172,23 +173,23 @@
       <div id="spinner"><svg viewBox="0 0 200 200"><g id="dial"></g><g id="wheel" style="transform-origin: 100px 100px"></g></svg><div id="spintext"></div></div>
       <div id="lastspin"></div>
       <div id="timer"></div>
-      <div id="gamebtns"><button class="btn small" id="pausebtn">Pause</button><button class="btn small" id="quitbtn">Quit</button></div>
+      <div id="gamebtns"><button class="btn small" id="pausebtn">Pause</button><button class="btn small" id="quitbtn">Quit</button><button class="btn small" id="mutebtn" aria-label="Sound">🔊</button></div>
     </div>
   </div>
   <div id="overlay"><div id="overlaybox" class="modalbox"></div></div>
   <div id="modal"><div id="modalbox" class="modalbox"></div></div>
 
-  <script src="js/i18n.js?v=202612161356"></script>
-  <script src="js/i18n-es.js?v=202612161356"></script>
-  <script src="js/i18n-de.js?v=202612161356"></script>
-  <script src="js/i18n-ro.js?v=202612161356"></script>
-  <script src="js/regions.js?v=202612161356"></script>
+  <script src="js/i18n.js?v=202612161603"></script>
+  <script src="js/i18n-es.js?v=202612161603"></script>
+  <script src="js/i18n-de.js?v=202612161603"></script>
+  <script src="js/i18n-ro.js?v=202612161603"></script>
+  <script src="js/regions.js?v=202612161603"></script>
   <script>window.MAP_IMAGE = true;</script>
-  <script src="cards/en.js?v=202612161356"></script>
-  <script src="cards/en2.js?v=202612161356"></script>
-  <script src="cards/es.js?v=202612161356"></script>
-  <script src="cards/de.js?v=202612161356"></script>
-  <script src="cards/ro.js?v=202612161356"></script>
-  <script src="js/game.js?v=202612161356"></script>
+  <script src="cards/en.js?v=202612161603"></script>
+  <script src="cards/en2.js?v=202612161603"></script>
+  <script src="cards/es.js?v=202612161603"></script>
+  <script src="cards/de.js?v=202612161603"></script>
+  <script src="cards/ro.js?v=202612161603"></script>
+  <script src="js/game.js?v=202612161603"></script>
 </body>
 </html>

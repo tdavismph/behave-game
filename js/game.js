@@ -85,7 +85,7 @@
   function markUsed(id) { const u = usedSet(); u.add(id); localStorage.setItem(LS_USED, JSON.stringify([...u])); }
   let forceCard = null; // test hook: id of the next card to draw
   function drawCard(type) {
-    if (forceCard) { const f = allCards().find((c) => c.id === forceCard); forceCard = null; if (f) return f; }
+    if (forceCard) { const f = allCards().find((c) => c.id === forceCard); forceCard = null; if (f) return localize(f); }
     const used = usedSet();
     const inGame = new Set(S.drawn);
     let useSpicy = settings.spicy > 0 && (type === "K" || type === "F") && Math.random() < SPICY_SHARE;

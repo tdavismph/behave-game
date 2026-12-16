@@ -10,3 +10,7 @@ Open `index.html` in a browser, or publish the repository with GitHub Pages.
 - `js/regions.js`: map regions
 - `cards/en.js`: all cards in English; `cards/es.js`, `de.js`, `ro.js`: translations by card id
 - `images/cards/`, `images/pawns/`: pictures
+
+## Card writing rule: gendered language
+
+Where a quotation uses gendered wording that is not needed for its meaning, keep the quote and add the neutral word in square brackets, for example "If men [people] define situations as real...". Outside quotations, use neutral wording unless the study was actually about men or women.

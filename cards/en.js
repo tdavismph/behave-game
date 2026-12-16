@@ -168,7 +168,7 @@ window.CARDS = [
 { id:"k053", t:"K", q:"In 'dictator games', one person splits money with an anonymous stranger who has no say. On average, dictators give about:",
   opts:["28% of the money","0%","50%","90%"], a:0,
   exp:"About 36% give nothing and about 17% split equally.", src:"Engel (2011), meta-analysis" },
-{ id:"k054", t:"K", q:"The 'Thomas theorem' in sociology states: 'If men define situations as real, they are real in their...'",
+{ id:"k054", t:"K", q:"The 'Thomas theorem' in sociology states: 'If men [people] define situations as real, they are real in their...'",
   opts:["consequences","dreams","institutions","imagination"], a:0,
   exp:"Perceptions shape action, whatever the objective facts.", src:"Thomas & Thomas (1928)" },
 { id:"k055", t:"K", q:"Who coined the term 'frequency illusion' (also called the Baader-Meinhof phenomenon), and when?",

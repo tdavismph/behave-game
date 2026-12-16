@@ -21,7 +21,7 @@
     { id: "pvalue", emoji: "📉", name: { en: "p = 0.049", es: "p = 0,049", de: "p = 0,049", ro: "p = 0,049" } }
   ];
   const EXPERIMENTS = ["ultimatum", "pd", "marshmallow", "bystander", "helpless", "replication", "placebo"];
-  const IMG_V = 3;                   // raise when a card picture is replaced, so browsers fetch the new one
+  const IMG_V = 4;                   // raise when a card picture is replaced, so browsers fetch the new one
   const MODAL_ARM_MS = 600;          // buttons on a newly shown card ignore taps for this long
   const STEP_MS = 420;               // time a pawn takes per square when it moves
   const LAND_PAUSE_MS = 2000;        // pause between landing on a square and showing its card

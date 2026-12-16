@@ -392,32 +392,54 @@
   }
 
   // ---------- spinner ----------
+  // Old board-game spinner: the dial stays still and the arrow turns about a brass grommet.
   function spinWheel() {
     return new Promise((resolve) => {
       const n = 1 + rand(6);
-      const wheel = $("#wheel");
+      const arrow = $("#wheel");
       S.spinAngle = (S.spinAngle || 0);
-      // wedge k (value k+1) is centred at k*60 degrees; pointer at top
-      const target = 360 * 5 + (360 - ((n - 1) * 60)) ;
-      const base = S.spinAngle - (S.spinAngle % 360);
-      S.spinAngle = base + target;
-      wheel.style.transition = "transform 2.6s cubic-bezier(.17,.67,.2,1)";
-      wheel.style.transform = `rotate(${S.spinAngle}deg)`;
-      setTimeout(() => resolve(n), 2700);
+      // number k+1 is centred at k*60 degrees clockwise from the top; land somewhere inside that wedge
+      const jitter = Math.random() * 40 - 20;
+      const base = S.spinAngle - (S.spinAngle % 360) + (S.spinAngle % 360 ? 360 : 0);
+      S.spinAngle = base + 360 * 5 + (n - 1) * 60 + jitter;
+      arrow.style.transition = "transform 2.8s cubic-bezier(.12,.6,.16,1)";
+      arrow.style.transform = `rotate(${S.spinAngle}deg)`;
+      setTimeout(() => resolve(n), 2900);
     });
   }
-  function buildWheel() {
-    let h = "";
-    const cols = ["#d7263d", "#1b998b", "#f4a300", "#6a4c93", "#2f6fd6", "#e67e22"];
+  function dialSvg() {
+    const cols = ["#c8372d", "#2a8f82", "#e3a21a", "#6a4c93", "#2f62b5", "#d9742a"];
+    let h = `<defs>
+      <radialGradient id="gBrass" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#fff6c8"/><stop offset=".45" stop-color="#d9b24a"/><stop offset="1" stop-color="#7a5a16"/></radialGradient>
+      <linearGradient id="gArrow" x1="0" x2="1"><stop offset="0" stop-color="#3a3a3a"/><stop offset=".5" stop-color="#151515"/><stop offset="1" stop-color="#2c2c2c"/></linearGradient>
+      <filter id="fShadow" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="2" dy="3" stdDeviation="2.2" flood-opacity=".45"/></filter>
+    </defs>
+    <circle cx="100" cy="100" r="98" fill="#2b2118"/><circle cx="100" cy="100" r="93" fill="#f3e6c4"/>`;
     for (let k = 0; k < 6; k++) {
-      const a0 = (k * 60 - 30 - 90) * Math.PI / 180, a1 = (k * 60 + 30 - 90) * Math.PI / 180;
-      const x0 = 100 + 95 * Math.cos(a0), y0 = 100 + 95 * Math.sin(a0), x1 = 100 + 95 * Math.cos(a1), y1 = 100 + 95 * Math.sin(a1);
-      h += `<path d="M100 100 L${x0} ${y0} A95 95 0 0 1 ${x1} ${y1} Z" fill="${cols[k]}" stroke="#fff" stroke-width="3"/>`;
+      const a0 = (k * 60 - 30 - 90) * Math.PI / 180, a1 = (k * 60 + 30 - 90) * Math.PI / 180, R = 88;
+      h += `<path d="M100 100 L${100 + R * Math.cos(a0)} ${100 + R * Math.sin(a0)} A${R} ${R} 0 0 1 ${100 + R * Math.cos(a1)} ${100 + R * Math.sin(a1)} Z" fill="${cols[k]}" stroke="#f3e6c4" stroke-width="2.5"/>`;
       const am = (k * 60 - 90) * Math.PI / 180;
-      h += `<text x="${100 + 62 * Math.cos(am)}" y="${100 + 62 * Math.sin(am) + 12}" text-anchor="middle" class="wheelnum">${k + 1}</text>`;
+      h += `<text x="${100 + 71 * Math.cos(am)}" y="${100 + 71 * Math.sin(am) + 10}" text-anchor="middle" font-family="Georgia,serif" font-weight="bold" font-size="28" fill="#fff8e6" stroke="#2b2118" stroke-width=".6">${k + 1}</text>`;
     }
-    h += `<circle cx="100" cy="100" r="18" fill="#fff" stroke="#333" stroke-width="3"/>`;
-    $("#wheel").innerHTML = h;
+    return h;
+  }
+  function arrowSvg() {
+    // points up; pivots about 100,100. Barbed head, slim shaft, round hub, flared tail.
+    return `<g filter="url(#fShadow)" transform="translate(100 100) scale(.8) translate(-100 -100)">
+      <path d="M100 14 L121 50 L106 45 L105 84 A17 17 0 0 1 106 116 L107 136 L115 152 L100 146 L85 152 L93 136 L94 116 A17 17 0 0 1 95 84 L94 45 L79 50 Z" fill="url(#gArrow)" stroke="#000" stroke-width="1" stroke-linejoin="round"/>
+      <path d="M100 19 L104 44 L103 84 L97 84 L96 44 Z" fill="#fff" opacity=".13"/>
+    </g>
+    <circle cx="100" cy="100" r="9.5" fill="url(#gBrass)" stroke="#5c430f" stroke-width="1"/>
+    <circle cx="100" cy="100" r="5.6" fill="none" stroke="#8a6a1c" stroke-width="1"/>
+    <circle cx="100" cy="100" r="3.6" fill="#1a1208"/>
+    <path d="M94 96 A7.5 7.5 0 0 1 103 93" fill="none" stroke="#fffbe0" stroke-width="1.4" stroke-linecap="round" opacity=".9"/>`;
+  }
+  function buildWheel() {
+    $("#dial").innerHTML = dialSvg();
+    const arrow = $("#wheel");
+    arrow.innerHTML = arrowSvg();
+    arrow.style.transition = "none";
+    arrow.style.transform = `rotate(${(S && S.spinAngle) || 0}deg)`;
   }
 
   // ---------- turn ----------

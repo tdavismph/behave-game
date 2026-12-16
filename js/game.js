@@ -21,6 +21,7 @@
     { id: "pvalue", emoji: "📉", name: { en: "p = 0.049", es: "p = 0,049", de: "p = 0,049", ro: "p = 0,049" } }
   ];
   const EXPERIMENTS = ["ultimatum", "pd", "marshmallow", "bystander", "helpless", "replication", "placebo"];
+  const STEP_MS = 420;               // time a pawn takes per square when it moves
   const LAND_PAUSE_MS = 2000;        // pause between landing on a square and showing its card
   const SPICY_SHARE = 0.25;          // share of K/F draws taken from the spicy pool when spicy > 0
   const LS_GAME = "behave_game_v1", LS_USED = "behave_used_v1", LS_SETTINGS = "behave_settings_v1";
@@ -321,6 +322,8 @@
     opts = opts || {};
     return new Promise((resolve) => {
       const m = $("#modal"), box = $("#modalbox");
+      let closed = false;
+      const finish = async (v) => { if (closed) return; closed = true; m.classList.remove("open"); await flushMoves(); resolve(v); };
       box.className = "modalbox " + (opts.cls || "");
       box.innerHTML = html + (buttons && buttons.length ? `<div class="btns ${opts.btnCls || ""}">` + buttons.map((b, k) =>
         `<button class="btn ${b.cls || ""}" data-k="${k}" ${b.style ? `style="${b.style}"` : ""}>${b.label}</button>`).join("") + "</div>" : "");
@@ -331,9 +334,9 @@
       box.querySelectorAll(".btns .btn").forEach((el) => el.addEventListener("click", () => {
         const b = buttons[+el.dataset.k];
         if (b.keepOpen) { b.onClick && b.onClick(el); return; }
-        m.classList.remove("open"); resolve(b.value);
+        finish(b.value);
       }));
-      if (opts.onOpen) opts.onOpen(box, (v) => { m.classList.remove("open"); resolve(v); });
+      if (opts.onOpen) opts.onOpen(box, finish);
     });
   }
   const ok = (html, label) => show(html, [{ label: label || t("continue"), value: true, cls: "primary" }]);
@@ -376,19 +379,34 @@
     const step = target > pl.pos ? 1 : -1;
     pl.trail = pl.trail || [];
     const mv = { from: pl.pos, to: pl.pos }; if (target !== pl.pos) pl.trail.push(mv);
-    while (pl.pos !== target) { pl.pos += step; mv.to = pl.pos; renderSteps(); renderPawns(); await sleep(silent ? 90 : 220); }
+    while (pl.pos !== target) { pl.pos += step; mv.to = pl.pos; renderSteps(); renderPawns(); await sleep(silent ? 90 : STEP_MS); }
     renderPanel(); saveGame();
     if (pl.pos === N_SQUARES - 1 && S.winner == null) S.winner = i;
   }
+  // Card results are announced first; the pawns move only after that message is closed,
+  // so the table can watch them go. applyMoves() queues the moves and returns the text to show.
   async function applyMoves(moves) {
-    // moves: [{i, n}] ; returns HTML summary
     const lines = [];
+    S.moveQueue = S.moveQueue || [];
     for (const mv of moves) {
       if (!mv.n) continue;
-      await moveBy(mv.i, mv.n, true);
+      S.moveQueue.push({ i: mv.i, n: mv.n });
       lines.push(mv.n > 0 ? t("moveForward", { name: pname(mv.i), n: mv.n }) : t("moveBack", { name: pname(mv.i), n: -mv.n }));
     }
+    saveGame();
     return lines.length ? lines.join("<br>") : t("noMove");
+  }
+  async function flushMoves(instant) {
+    if (!S || !S.moveQueue || !S.moveQueue.length) return false;
+    if (!instant) await sleep(500);
+    while (S.moveQueue.length) {
+      const mv = S.moveQueue[0];
+      await moveBy(mv.i, mv.n, instant);
+      S.moveQueue.shift(); saveGame();
+      if (!instant) await sleep(500);
+    }
+    if (!instant) await sleep(700);
+    return true;
   }
 
   // ---------- spinner ----------
@@ -413,14 +431,17 @@
       <radialGradient id="gBrass" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#fff6c8"/><stop offset=".45" stop-color="#d9b24a"/><stop offset="1" stop-color="#7a5a16"/></radialGradient>
       <linearGradient id="gArrow" x1="0" x2="1"><stop offset="0" stop-color="#3a3a3a"/><stop offset=".5" stop-color="#151515"/><stop offset="1" stop-color="#2c2c2c"/></linearGradient>
       <filter id="fShadow" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="2" dy="3" stdDeviation="2.2" flood-opacity=".45"/></filter>
+      <path id="rimpath" d="M100 18.5 A81.5 81.5 0 1 1 99.99 18.5"/>
     </defs>
-    <circle cx="100" cy="100" r="98" fill="#2b2118"/><circle cx="100" cy="100" r="93" fill="#f3e6c4"/>`;
+    <circle cx="100" cy="100" r="99" fill="#2b2118"/><circle cx="100" cy="100" r="95" fill="#f3e6c4"/><circle cx="100" cy="100" r="76" fill="#2b2118"/>`;
     for (let k = 0; k < 6; k++) {
-      const a0 = (k * 60 - 30 - 90) * Math.PI / 180, a1 = (k * 60 + 30 - 90) * Math.PI / 180, R = 88;
-      h += `<path d="M100 100 L${100 + R * Math.cos(a0)} ${100 + R * Math.sin(a0)} A${R} ${R} 0 0 1 ${100 + R * Math.cos(a1)} ${100 + R * Math.sin(a1)} Z" fill="${cols[k]}" stroke="#f3e6c4" stroke-width="2.5"/>`;
+      const a0 = (k * 60 - 30 - 90) * Math.PI / 180, a1 = (k * 60 + 30 - 90) * Math.PI / 180, R = 74;
+      h += `<path d="M100 100 L${100 + R * Math.cos(a0)} ${100 + R * Math.sin(a0)} A${R} ${R} 0 0 1 ${100 + R * Math.cos(a1)} ${100 + R * Math.sin(a1)} Z" fill="${cols[k]}" stroke="#f3e6c4" stroke-width="2"/>`;
       const am = (k * 60 - 90) * Math.PI / 180;
-      h += `<text x="${100 + 71 * Math.cos(am)}" y="${100 + 71 * Math.sin(am) + 10}" text-anchor="middle" font-family="Georgia,serif" font-weight="bold" font-size="28" fill="#fff8e6" stroke="#2b2118" stroke-width=".6">${k + 1}</text>`;
+      h += `<text x="${100 + 58 * Math.cos(am)}" y="${100 + 58 * Math.sin(am) + 9}" text-anchor="middle" font-family="Georgia,serif" font-weight="bold" font-size="25" fill="#fff8e6" stroke="#2b2118" stroke-width=".6">${k + 1}</text>`;
     }
+    // rim motto (Ecclesiastes 9:11, King James Version), kept in English in every language
+    h += `<text class="rimtext" font-size="13.2" fill="#2b2118"><textPath href="#rimpath" startOffset="0" textLength="505" lengthAdjust="spacing">✠ Time and chance happeneth to them all ✠ Ecclesiastes 9:11</textPath></text>`;
     return h;
   }
   function arrowSvg() {
@@ -490,7 +511,12 @@
   async function resumePending() {
     if (!S || !S.pending || busy) return;
     busy = true;
-    try { clearAnswered(); await sleep(800); await playSquare(S.turn); } finally { busy = false; }
+    try {
+      clearAnswered(); await sleep(800);
+      // moves still owed from a card whose result was already shown: finish them, the card is done
+      if (await flushMoves()) { if (S.winner != null) return finishGame(); await endTurn(); }
+      else await playSquare(S.turn);
+    } finally { busy = false; }
   }
   async function endTurn() {
     S.pending = false;
@@ -517,7 +543,10 @@
     const head = header("K", c.spice ? "🌶".repeat(c.spice) : "", c) + cardImg(c) + `<p class="q">${esc(c.q)}</p>`;
     let bet = 0;
     if (settings.betting) {
-      const r = await show(head + `<p class="note">${t("betPrompt")}<br>${t("betRule")}</p>`,
+      // the first bet of the game (for the whole table, not per player) comes with an explanation
+      const intro = S.betExplained ? "" : `<div class="explain">${t("betIntro")}</div>`;
+      S.betExplained = true;
+      const r = await show(head + intro + `<p class="note">${t("betPrompt")}<br>${t("betRule")}</p>`,
         [1, 2, 3].map((b) => ({ label: t("betN", { n: b }), value: b })));
       bet = r;
     }
@@ -776,7 +805,9 @@
     if (!S || !S.players || S.winner != null) { S = null; localStorage.removeItem(LS_GAME); return false; }
     // do not count the time the page was closed against the time limit
     if (S.savedAt) S.pausedMs = (S.pausedMs || 0) + Math.max(0, Date.now() - S.savedAt);
-    enterGame(); resumePending(); return true;
+    enterGame();
+    if (S.pending) resumePending(); else flushMoves(true).then(() => { renderPawns(); renderPanel(); });
+    return true;
   }
   function enterGame() {
     $("#setup").classList.add("hidden"); $("#game").classList.remove("hidden");

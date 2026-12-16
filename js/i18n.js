@@ -50,6 +50,7 @@ window.I18N = {
     researchBtn: "What does research say?",
     hideResearch: "Hide research",
     // betting
+    betIntro: "How betting works: before you see the answer options, say how sure you are by betting 1, 2 or 3 squares. If you answer correctly you move forward 1 square plus your bet. If you answer wrongly you move back by your bet. Bet high only when you really know.",
     betPrompt: "How confident are you? Bet before you see the options.",
     betN: "Bet {n}",
     betRule: "Correct: forward 1 + bet. Wrong: back by the bet.",

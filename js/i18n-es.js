@@ -25,6 +25,8 @@ window.I18N.es = {
     nag2: "¿Te explico cómo funciona la ruleta?",
     nag3: "De verdad que no es tan difícil: pulsa la ruleta de arriba. Púlsala. ¡PÚLSALA! ¡Échale ganas de verdad! ¡¡Venga, que tú puedes!!",
     nag4: "¿¿Tengo que llamar a una ambulancia?? ¿¿Te está dando un ictus???",
+    countdown: "Cuenta atrás para responder:", countdownSecs: "segundos", timesUp: "Se acabó el tiempo.",
+    infoCountdown: "Desactivada si no la marcas. Cuando está activada, aparece una cuenta atrás mientras el juego espera una respuesta. En las cartas de Conocimiento el tiempo corre desde que aparece la pregunta, durante la apuesta y hasta la respuesta, y si se agota cuenta como respuesta incorrecta (con apuesta de 1 si no se había apostado). En las cartas de Conoce a tus amigos cada persona tiene el tiempo completo para responder, y si se agota solo se indica que el tiempo ha terminado. 45 segundos bastan para leer en voz alta las preguntas más largas.",
     betIntro: "Cómo funcionan las apuestas: antes de ver las opciones, indica cuánta confianza tienes apostando 1, 2 o 3 casillas. Si aciertas, avanzas 1 casilla más tu apuesta. Si fallas, retrocedes lo apostado. Apuesta alto solo cuando lo sepas de verdad.",
     betPrompt: "¿Cuánta confianza tienes? Apuesta antes de ver las opciones.", betN: "Apostar {n}",
   betRule: "Acierto: avanzas 1 + la apuesta. Fallo: retrocedes lo apostado.",

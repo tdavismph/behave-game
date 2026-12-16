@@ -41,7 +41,7 @@
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
   function loadSettings() {
-    const d = { lang: "en", spelling: "UK", spicy: 0, mute: false, experiments: true, betting: true, shuffle: true, timeLimit: 45,
+    const d = { lang: "en", spelling: "UK", spicy: 0, mute: false, experiments: true, betting: true, shuffle: true, timeLimit: 45, countdown: false, countdownSecs: 45,
       players: [{ name: "", pawn: "rat_coat" }, { name: "", pawn: "brain" }, { name: "", pawn: "bell" }, { name: "", pawn: "whoopee" }] };
     try { Object.assign(d, JSON.parse(localStorage.getItem(LS_SETTINGS) || "{}")); } catch (e) {}
     d.experiments = d.experiments === true ? 1 : (+d.experiments || 0); // 0 none, 1 some, 2 lots (older saves stored true/false)
@@ -352,6 +352,33 @@
       box.querySelectorAll("[data-toggle]").forEach((el) => el.addEventListener("click", () => {
         const tgt = box.querySelector(el.dataset.toggle); tgt.classList.toggle("hidden");
       }));
+      box.querySelectorAll("[data-gl]").forEach((el) => el.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        const g = box.querySelector(".glbox"); if (!g) return;
+        const same = g.dataset.k === el.dataset.gl && !g.classList.contains("hidden");
+        g.dataset.k = el.dataset.gl; g.innerHTML = glossHtml(el.dataset.gl); g.classList.toggle("hidden", same);
+      }));
+      // Optional answer countdown. opts.clock = { left: ms } is shared by the screens of one question, so the
+      // time keeps running from the bet to the answer. With opts.expire set, running out answers with that value;
+      // without it the clock only shows that time is up.
+      if (opts.clock) {
+        const cd = document.createElement("div"); cd.className = "cd"; box.insertBefore(cd, box.querySelector(".btns"));
+        let last = Date.now(), beeped = 99;
+        const paint = () => {
+          const secs = Math.max(0, Math.ceil(opts.clock.left / 1000));
+          cd.textContent = secs > 0 ? `⏱ ${secs}` : `⏱ ${t("timesUp")}`;
+          cd.classList.toggle("low", secs <= 5);
+          if (secs <= 5 && secs > 0 && secs < beeped) { beeped = secs; sndTick(); }
+        };
+        paint();
+        const iv = setInterval(() => {
+          const now = Date.now();
+          if (closed || !box.contains(cd)) { clearInterval(iv); return; }
+          if (!pausedAt) opts.clock.left -= now - last;
+          last = now; paint();
+          if (opts.clock.left <= 0) { clearInterval(iv); if (opts.expire !== undefined) finish(opts.expire); }
+        }, 200);
+      }
       // Ignore taps for a moment after a card appears, so the second half of a double click
       // (or a held finger) on the previous card cannot choose a button on this one unseen.
       const openedAt = Date.now();
@@ -378,6 +405,29 @@
     const pic = type === "E" && curExp ? `<div class="cardimg"><img src="images/exp/${curExp}.jpg" alt="" onerror="this.parentNode.remove()"></div>` : "";
     return `<div class="cardhead" style="background:${st.fill}"><span>${st.icon}</span> ${t("type" + type)}${extra ? " · " + extra : ""}${no ? `<span class="cardno">${no}</span>` : ""}</div>` + pic;
   }
+  // The question, with a small "i" after each technical term listed for this card in js/glossary.js.
+  function qText(c) {
+    const keys = (window.CARD_GLOSS || {})[c.id] || [], G = window.GLOSSARY || {};
+    const q = String(c.q), low = q.toLowerCase(), marks = [], loose = [];
+    const btn = (k) => `<span class="info gl" data-gl="${k}" role="button" aria-label="info">i</span>`;
+    keys.forEach((k) => {
+      const e = G[k] && (G[k][settings.lang] || G[k].en);
+      if (!e) return;
+      let at = -1;
+      for (const m of e.m || []) { const p = low.indexOf(sp(m).toLowerCase()); if (p >= 0) { at = p + sp(m).length; break; } }
+      if (at >= 0 && !marks.some((x) => x.at === at)) marks.push({ at, k }); else loose.push(k);
+    });
+    marks.sort((a, b) => a.at - b.at);
+    let html = "", from = 0;
+    marks.forEach((x) => { html += esc(q.slice(from, x.at)) + btn(x.k); from = x.at; });
+    html += esc(q.slice(from));
+    loose.forEach((k) => { html += ` <span class="glchip">${esc(sp((G[k][settings.lang] || G[k].en).n))}${btn(k)}</span>`; });
+    return `<p class="q">${html}</p>` + (keys.length ? `<div class="infotext glbox hidden"></div>` : "");
+  }
+  function glossHtml(k) {
+    const e = window.GLOSSARY[k][settings.lang] || window.GLOSSARY[k].en;
+    return `<b>${esc(sp(e.n))}:</b> ${esc(sp(e.d))}`;
+  }
   // A source line with each reference linked to the study where an address is known (js/refs.js).
   function srcHtml(src) {
     const urls = window.REF_URLS || {};
@@ -398,7 +448,7 @@
       [{ label: t("imReady", { name: pname(playerIdx) }), value: true, cls: "primary big" }], { cls: "passbox" });
     const opts = settings.shuffle ? shuffle(options) : options;
     const value = await show(`${questionHtml}<p class="note">${t("privateNote")}</p>`,
-      opts.map((o) => ({ label: o.label, value: o.value, cls: "private" })), { btnCls: options.length > 4 ? "grid" : "" });
+      opts.map((o) => ({ label: o.label, value: o.value, cls: "private" })), { btnCls: options.length > 4 ? "grid" : "", clock: newClock() });
     setAnswered(playerIdx, true);
     await show(`<div class="pass"><div class="tick">✓</div><h2>${t("recorded")}</h2></div>`,
       [{ label: t("continue"), value: true, cls: "primary" }], { cls: "passbox" });
@@ -659,21 +709,25 @@
   }
 
   // ---------- Knowledge ----------
+  // A fresh countdown for one question, or null when the countdown setting is off.
+  function newClock() { return settings.countdown ? { left: Math.max(5, +settings.countdownSecs || 45) * 1000 } : null; }
   async function knowledgeCard(i) {
     const c = drawCard("K");
     if (!c) return;
-    const head = header("K", c.spice ? "🌶".repeat(c.spice) : "", c) + cardImg(c) + `<p class="q">${esc(c.q)}</p>`;
+    const head = header("K", c.spice ? "🌶".repeat(c.spice) : "", c) + cardImg(c) + `${qText(c)}`;
     let bet = 0;
+    const clock = newClock();
     if (settings.betting) {
       // the first bet of the game (for the whole table, not per player) comes with an explanation
       const intro = S.betExplained ? "" : `<div class="explain">${t("betIntro")}</div>`;
       S.betExplained = true;
       const r = await show(head + intro + `<p class="note">${t("betPrompt")}<br>${t("betRule")}</p>`,
-        [1, 2, 3].map((b) => ({ label: t("betN", { n: b }), value: b })));
-      bet = r;
+        [1, 2, 3].map((b) => ({ label: t("betN", { n: b }), value: b })), { clock, expire: "late" });
+      bet = r === "late" ? 1 : r; // out of time before betting counts as the smallest bet
     }
     const order = shuffle(c.opts.map((o, k) => k));
-    const pick = await show(head, order.map((k) => ({ label: esc(c.opts[k]), value: k, cls: "opt" })), { btnCls: "col" });
+    const late = () => clock && clock.left <= 0;
+    const pick = late() ? -1 : await show(head, order.map((k) => ({ label: esc(c.opts[k]), value: k, cls: "opt" })), { btnCls: "col", clock, expire: -1 });
     const right = pick === c.a;
     const n = settings.betting ? (right ? 1 + bet : -bet) : (right ? 2 : 0);
     const pl = S.players[i];
@@ -682,8 +736,8 @@
     if (settings.betting) { pl.stats.betSum += bet; pl.stats.betNet += n; }
     S.kHistory.push({ q: c.q, right: right ? [i] : [] });
     const summary = await applyMoves([{ i, n }]);
-    await ok(header("K", "", c) + `<p class="q">${esc(c.q)}</p>
-      <p class="verdict ${right ? "good" : "bad"}">${right ? t("correct") : t("wrong")} ${t("answerWas", { a: esc(c.opts[c.a]) })}</p>
+    await ok(header("K", "", c) + `${qText(c)}
+      <p class="verdict ${right ? "good" : "bad"}">${right ? t("correct") : (pick === -1 ? t("timesUp") + " " : "") + t("wrong")} ${t("answerWas", { a: esc(c.opts[c.a]) })}</p>
       <p>${esc(c.exp || "")}</p>${c.src ? `<p class="src">${t("source")}: ${srcHtml(c.src)}</p>` : ""}<p class="moves">${summary}</p>`);
   }
 
@@ -704,7 +758,7 @@
     if (!c) return;
     const mode = c.mode === "private" ? "private" : "group";
     const qHtml = (who) => header("F", c.spice ? "🌶".repeat(c.spice) : "", c) + cardImg(c, subject) +
-      `<p class="subject">${t("subjectIs", { name: pname(subject) })}</p><p class="q">${esc(c.q)}</p>` +
+      `<p class="subject">${t("subjectIs", { name: pname(subject) })}</p>${qText(c)}` +
       (c.fmt === "scale" ? `<p class="note">${t("scaleHint")}</p>` : "") + (who || "");
     const go = await show(qHtml(`<p>${t("subjectFirst", { name: pname(subject) })} ${mode === "group" ? t("groupPredict", { name: pname(subject) }) : t("privatePredict")}</p>`),
       [{ label: t("continue"), value: "go", cls: "primary" }].concat(S.players[subject].skips > 0 ?
@@ -715,14 +769,14 @@
     let insight = null;
     if (mode === "group") {
       insight = await show(qHtml(`<p class="q2">${t("selfInsight")}</p><p class="note">${t("privateNote")}</p>`),
-        shuffle([{ label: t("yes"), value: true, cls: "private" }, { label: t("no"), value: false, cls: "private" }]));
+        shuffle([{ label: t("yes"), value: true, cls: "private" }, { label: t("no"), value: false, cls: "private" }]), { clock: newClock() });
     }
     const others = S.players.map((p, k) => k).filter((k) => k !== subject);
     const moves = []; const lines = [];
     const sub = S.players[subject]; sub.stats.subjTimes++;
     if (mode === "group") {
       const guess = await show(qHtml(`<p class="q2">${t("groupPredict", { name: pname(subject) })}</p>`),
-        options.map((o) => ({ label: o.label, value: o.value })), { btnCls: options.length > 4 ? "grid" : "" });
+        options.map((o) => ({ label: o.label, value: o.value })), { btnCls: options.length > 4 ? "grid" : "", clock: newClock() });
       const pts = points(c, guess, actual);
       lines.push(`${t("groupGuess")}: <b>${labelOf(c, guess)}</b>`);
       others.forEach((k) => { moves.push({ i: k, n: pts }); if (pts) S.players[k].stats.predRight++; S.players[k].stats.predTotal++; });
@@ -743,7 +797,7 @@
     await show(qHtml(), [{ label: t("revealBtn"), value: true, cls: "primary big" }]);
     const summary = await applyMoves(moves);
     clearAnswered();
-    await ok(header("F", "", c) + `<p class="q">${esc(c.q)}</p>
+    await ok(header("F", "", c) + `${qText(c)}
       <div class="reveal"><div class="actual">${t("actual", { name: pname(subject) })}: <b>${labelOf(c, actual)}</b></div>${lines.map((l) => `<div>${l}</div>`).join("")}</div>
       <p class="moves">${summary}</p>${researchBlock(c.research, c.src)}`);
   }
@@ -757,7 +811,7 @@
     const c = drawCard("X");
     if (!c) return;
     const back = c.back || 2;
-    const body = header("X", "", c) + cardImg(c) + `<p class="q">${esc(c.q)}</p><p class="verdict bad">${t("moveBack", { name: pname(i), n: back })}</p>` + researchBlock(c.research, c.src);
+    const body = header("X", "", c) + cardImg(c) + `${qText(c)}<p class="verdict bad">${t("moveBack", { name: pname(i), n: back })}</p>` + researchBlock(c.research, c.src);
     const r = await show(body, [{ label: t("accept"), value: "accept", cls: "primary" }].concat(S.solo ? [] : [{ label: t("confess"), value: "confess" }]));
     let n = back;
     if (r === "confess") {
@@ -915,6 +969,7 @@
           <label class="chk"><input type="checkbox" id="optBet" ${settings.betting ? "checked" : ""}> ${t("betting")}${info("infoBetting")}</label>
           <label class="chk"><input type="checkbox" id="optShuf" ${settings.shuffle ? "checked" : ""}> ${t("shuffle")}${info("infoShuffle")}</label>
           <label>${t("timeLimit")} <input type="number" id="optTime" min="0" max="240" value="${settings.timeLimit}">${info("infoTime")}</label>
+          <label class="chk"><input type="checkbox" id="optCd" ${settings.countdown ? "checked" : ""}> ${t("countdown")} <input type="number" id="optCdSecs" min="5" max="300" value="${settings.countdownSecs}"> ${t("countdownSecs")}${info("infoCountdown")}</label>
           <button class="btn ghost small" id="resetDeck">${t("resetDeck")}</button>${info("infoReset")}
         </section>
         <section>
@@ -953,6 +1008,8 @@
     $("#optBet").onchange = (e) => { settings.betting = e.target.checked; saveSettings(); };
     $("#optShuf").onchange = (e) => { settings.shuffle = e.target.checked; saveSettings(); };
     $("#optTime").onchange = (e) => { settings.timeLimit = Math.max(0, +e.target.value || 0); saveSettings(); };
+    $("#optCd").onchange = (e) => { settings.countdown = e.target.checked; saveSettings(); };
+    $("#optCdSecs").onchange = (e) => { settings.countdownSecs = Math.min(300, Math.max(5, +e.target.value || 45)); e.target.value = settings.countdownSecs; saveSettings(); };
     $("#resetDeck").onclick = () => { localStorage.removeItem(LS_USED); };
     $("#startbtn").onclick = startGame;
     const rs = $("#resume"); if (rs) rs.onclick = () => resumeSaved(saved);

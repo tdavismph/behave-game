@@ -25,6 +25,8 @@ window.I18N.de = {
     nag2: "Soll ich erklären, wie der Drehpfeil funktioniert?",
     nag3: "Es ist wirklich nicht so schwer: Klick einfach auf den Drehpfeil oben. Klick drauf. KLICK DRAUF! Leg dich richtig ins Zeug! Komm schon, du schaffst das!!",
     nag4: "Muss ich einen Krankenwagen rufen?? Hast du einen Schlaganfall???",
+    countdown: "Antwort-Countdown:", countdownSecs: "Sekunden", timesUp: "Die Zeit ist um.",
+    infoCountdown: "Aus, solange du kein Häkchen setzt. Wenn er an ist, läuft ein Countdown, während das Spiel auf eine Antwort wartet. Bei Wissenskarten läuft die Zeit ab dem Erscheinen der Frage, über das Wetten bis zur Antwort; läuft sie ab, zählt das als falsche Antwort (mit Einsatz 1, falls noch nicht gesetzt wurde). Bei „Kenne deine Freunde“ hat jede Person die volle Zeit für ihre Antwort; läuft sie ab, wird nur angezeigt, dass die Zeit um ist. 45 Sekunden reichen, um die längsten Fragen laut vorzulesen.",
     betIntro: "So funktioniert das Wetten: Bevor du die Antwortmöglichkeiten siehst, gibst du an, wie sicher du bist, indem du 1, 2 oder 3 Felder setzt. Bei richtiger Antwort rückst du 1 Feld plus deinen Einsatz vor. Bei falscher Antwort gehst du um deinen Einsatz zurück. Setze nur hoch, wenn du es wirklich weißt.",
     betPrompt: "Wie sicher bist du? Setze, bevor du die Antworten siehst.", betN: "{n} setzen",
   betRule: "Richtig: 1 + Einsatz vor. Falsch: Einsatz zurück.",

@@ -62,6 +62,8 @@ window.I18N = {
     nag2: "Shall I explain how the spinner works?",
     nag3: "It's really not that hard, just click the spinner above. Click it. CLICK IT! Really put your back into it! C'mon, you can do it!!",
     nag4: "Do I need to call an ambulance?? Are you stroking out???",
+    countdown: "Answer countdown:", countdownSecs: "seconds", timesUp: "Time's up.",
+    infoCountdown: "Off unless you tick it. When on, a countdown shows while the game waits for an answer. On Knowledge cards the time runs from the moment the question appears, through the bet, to the answer, and running out counts as a wrong answer (with a bet of 1 if no bet was made). On Know Your Friends cards each person gets the full time for their answer, and running out only shows that time is up. 45 seconds allows for reading the longest questions aloud.",
     betIntro: "How betting works: before you see the answer options, say how sure you are by betting 1, 2 or 3 squares. If you answer correctly you move forward 1 square plus your bet. If you answer wrongly you move back by your bet. Bet high only when you really know.",
     betPrompt: "How confident are you? Bet before you see the options.",
     betN: "Bet {n}",

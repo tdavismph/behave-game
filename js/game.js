@@ -21,7 +21,7 @@
     { id: "pvalue", emoji: "📉", name: { en: "p = 0.049", es: "p = 0,049", de: "p = 0,049", ro: "p = 0,049" } }
   ];
   const EXPERIMENTS = ["ultimatum", "pd", "marshmallow", "bystander", "helpless", "replication", "placebo"];
-  const IMG_V = 8;                   // raise when a card picture is replaced, so browsers fetch the new one
+  const IMG_V = 9;                   // raise when a card picture is replaced, so browsers fetch the new one
   const MODAL_ARM_MS = 600;          // buttons on a newly shown card ignore taps for this long
   const STEP_MS = 420;               // time a pawn takes per square when it moves
   const LAND_PAUSE_MS = 2000;        // pause between landing on a square and showing its card
@@ -378,10 +378,16 @@
     const pic = type === "E" && curExp ? `<div class="cardimg"><img src="images/exp/${curExp}.jpg" alt="" onerror="this.parentNode.remove()"></div>` : "";
     return `<div class="cardhead" style="background:${st.fill}"><span>${st.icon}</span> ${t("type" + type)}${extra ? " · " + extra : ""}${no ? `<span class="cardno">${no}</span>` : ""}</div>` + pic;
   }
+  // A source line with each reference linked to the study where an address is known (js/refs.js).
+  function srcHtml(src) {
+    const urls = window.REF_URLS || {};
+    return String(src).split("; ").map((ref) =>
+      urls[ref] ? `<a href="${esc(urls[ref])}" target="_blank" rel="noopener">${esc(ref)}</a>` : esc(ref)).join("; ");
+  }
   function researchBlock(text, src) {
     if (!text) return "";
     return `<button class="btn ghost" data-toggle="#research">${t("researchBtn")}</button>
-      <div id="research" class="research hidden">${esc(text)}${src ? `<div class="src">${t("source")}: ${esc(src)}</div>` : ""}</div>`;
+      <div id="research" class="research hidden">${esc(text)}${src ? `<div class="src">${t("source")}: ${srcHtml(src)}</div>` : ""}</div>`;
   }
 
   // ---------- private answers ----------
@@ -678,7 +684,7 @@
     const summary = await applyMoves([{ i, n }]);
     await ok(header("K", "", c) + `<p class="q">${esc(c.q)}</p>
       <p class="verdict ${right ? "good" : "bad"}">${right ? t("correct") : t("wrong")} ${t("answerWas", { a: esc(c.opts[c.a]) })}</p>
-      <p>${esc(c.exp || "")}</p>${c.src ? `<p class="src">${t("source")}: ${esc(c.src)}</p>` : ""}<p class="moves">${summary}</p>`);
+      <p>${esc(c.exp || "")}</p>${c.src ? `<p class="src">${t("source")}: ${srcHtml(c.src)}</p>` : ""}<p class="moves">${summary}</p>`);
   }
 
   // ---------- Know Your Friends ----------

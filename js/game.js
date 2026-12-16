@@ -369,7 +369,9 @@
   function cardNo(card) {
     if (!card || !card.id) return "";
     const base = { k: 0, f: 300, x: 500 }[card.id[0]] || 0;
-    return base + parseInt(card.id.slice(1), 10);
+    const n = parseInt(card.id.slice(1), 10);
+    if (card.id[0] === "f" && n >= 200) return 200 + n; // spicy Know Your Friends cards: 400+, clear of Faux Pas (500+)
+    return base + n;
   }
   function header(type, extra, card) {
     const st = TYPE_STYLE[type], no = cardNo(card);

@@ -21,6 +21,7 @@
     { id: "pvalue", emoji: "📉", name: { en: "p = 0.049", es: "p = 0,049", de: "p = 0,049", ro: "p = 0,049" } }
   ];
   const EXPERIMENTS = ["ultimatum", "pd", "marshmallow", "bystander", "helpless", "replication", "placebo"];
+  const IMG_V = 2;                   // raise when a card picture is replaced, so browsers fetch the new one
   const STEP_MS = 420;               // time a pawn takes per square when it moves
   const LAND_PAUSE_MS = 2000;        // pause between landing on a square and showing its card
   const SPICY_SHARE = 0.25;          // share of K/F draws taken from the spicy pool when spicy > 0
@@ -107,7 +108,7 @@
     if (typeof card.img === "string") file = card.img.replace(/\.png$/, ".jpg");
     else if (card.img || card.t === "X") file = card.id + ".jpg";
     if (!file) return "";
-    return `<div class="cardimg"><img src="images/cards/${file}" alt="" onerror="this.parentNode.remove()"></div>`;
+    return `<div class="cardimg"><img src="images/cards/${file}?v=${IMG_V}" alt="" onerror="this.parentNode.remove()"></div>`;
   }
   let curExp = null; // experiment currently being played, for its picture
 

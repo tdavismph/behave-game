@@ -1,0 +1,659 @@
+/* Behave! game engine.
+   Content lives in js/i18n.js (interface text), js/regions.js (map), and cards/*.js (cards).
+   Private answers all go through collectPrivate(), so a phone-based version can replace it later. */
+(function () {
+  "use strict";
+
+  // ---------- constants ----------
+  const N_SQUARES = 50;              // index 0 = start, 49 = finish
+  const PLAYER_COLORS = ["#d7263d", "#1b998b", "#f4a300", "#6a4c93"];
+  const PAWNS = [
+    { id: "rat_coat", emoji: "🐀", name: { en: "Lab rat in a lab coat", es: "Rata de laboratorio con bata", de: "Laborratte im Kittel", ro: "Șobolan de laborator în halat" } },
+    { id: "rat_glasses", emoji: "🐁", name: { en: "Lab rat in tiny glasses", es: "Rata con gafitas", de: "Laborratte mit Brille", ro: "Șobolan cu ochelari" } },
+    { id: "rat_clipboard", emoji: "🐭", name: { en: "Lab rat with clipboard", es: "Rata con portapapeles", de: "Laborratte mit Klemmbrett", ro: "Șobolan cu clipboard" } },
+    { id: "bell", emoji: "🔔", name: { en: "Pavlov's bell", es: "La campana de Pávlov", de: "Pawlows Glocke", ro: "Clopoțelul lui Pavlov" } },
+    { id: "marshmallow", emoji: "🍡", name: { en: "Half-eaten marshmallow", es: "Malvavisco mordido", de: "Angebissenes Marshmallow", ro: "Bezea mușcată" } },
+    { id: "brain", emoji: "🧠", name: { en: "Brain in a jar", es: "Cerebro en un frasco", de: "Gehirn im Glas", ro: "Creier în borcan" } },
+    { id: "couch", emoji: "🛋️", name: { en: "Freud's couch", es: "El diván de Freud", de: "Freuds Couch", ro: "Canapeaua lui Freud" } },
+    { id: "pill", emoji: "💊", name: { en: "Placebo pill", es: "Pastilla placebo", de: "Placebo-Pille", ro: "Pastilă placebo" } },
+    { id: "inkblot", emoji: "🦋", name: { en: "Rorschach inkblot", es: "Mancha de Rorschach", de: "Rorschach-Klecks", ro: "Pată Rorschach" } },
+    { id: "whoopee", emoji: "💨", name: { en: "Whoopee cushion", es: "Cojín de pedorretas", de: "Furzkissen", ro: "Pernuță cu pârțuri" } },
+    { id: "pvalue", emoji: "📉", name: { en: "p = 0.049", es: "p = 0,049", de: "p = 0,049", ro: "p = 0,049" } }
+  ];
+  const EXPERIMENTS = ["ultimatum", "pd", "marshmallow", "bystander", "helpless", "replication", "placebo"];
+  const SPICY_SHARE = 0.25;          // share of K/F draws taken from the spicy pool when spicy > 0
+  const LS_GAME = "behave_game_v1", LS_USED = "behave_used_v1", LS_SETTINGS = "behave_settings_v1";
+
+  // ---------- state ----------
+  let S = null;          // game state (saved)
+  let settings = loadSettings();
+  let busy = false;      // true while a turn is running
+
+  // ---------- helpers ----------
+  const $ = (sel) => document.querySelector(sel);
+  const rand = (n) => Math.floor(Math.random() * n);
+  const shuffle = (arr) => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rand(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+  function loadSettings() {
+    const d = { lang: "en", spelling: "UK", spicy: 0, experiments: true, betting: true, shuffle: true, timeLimit: 45,
+      players: [{ name: "", pawn: "rat_coat" }, { name: "", pawn: "brain" }, { name: "", pawn: "bell" }, { name: "", pawn: "whoopee" }] };
+    try { return Object.assign(d, JSON.parse(localStorage.getItem(LS_SETTINGS) || "{}")); } catch (e) { return d; }
+  }
+  function saveSettings() { localStorage.setItem(LS_SETTINGS, JSON.stringify(settings)); }
+  function saveGame() { if (S) localStorage.setItem(LS_GAME, JSON.stringify(S)); }
+
+  // British/American spelling: "[colour|color]" -> one of the two.
+  function sp(text) {
+    if (text == null) return "";
+    return String(text).replace(/\[([^\]|]*)\|([^\]]*)\]/g, (m, uk, us) => (settings.spelling === "US" ? us : uk));
+  }
+  // Interface text
+  function t(key, vars) {
+    const L = window.I18N[settings.lang] || {};
+    let s = L[key] != null ? L[key] : (window.I18N.en[key] != null ? window.I18N.en[key] : key);
+    s = sp(s);
+    if (vars) for (const k in vars) s = s.split("{" + k + "}").join(vars[k]);
+    return s;
+  }
+  const pawnOf = (id) => PAWNS.find((p) => p.id === id) || PAWNS[0];
+  function pawnHtml(pl, size) {
+    const p = pawnOf(pl.pawn);
+    return `<span class="pawnicon" style="--c:${pl.color};width:${size}px;height:${size}px;font-size:${Math.round(size * 0.6)}px">` +
+      `<img src="images/pawns/${p.id}.png" alt="" onerror="this.remove()"><span>${p.emoji}</span></span>`;
+  }
+  const pname = (i) => esc(S.players[i].name);
+
+  // ---------- cards ----------
+  // Base cards come from cards/en.js; other languages override text by id.
+  function allCards() { return window.CARDS || []; }
+  function localize(card) {
+    const tr = (window.CARD_TEXT && window.CARD_TEXT[settings.lang] && window.CARD_TEXT[settings.lang][card.id]) || {};
+    const c = Object.assign({}, card, tr);
+    ["q", "exp", "research", "src"].forEach((k) => { if (c[k]) c[k] = sp(c[k]); });
+    if (c.opts) c.opts = c.opts.map(sp);
+    return c;
+  }
+  function usedSet() { try { return new Set(JSON.parse(localStorage.getItem(LS_USED) || "[]")); } catch (e) { return new Set(); } }
+  function markUsed(id) { const u = usedSet(); u.add(id); localStorage.setItem(LS_USED, JSON.stringify([...u])); }
+  function drawCard(type) {
+    const used = usedSet();
+    const inGame = new Set(S.drawn);
+    let useSpicy = settings.spicy > 0 && (type === "K" || type === "F") && Math.random() < SPICY_SHARE;
+    const pool = (spicy) => allCards().filter((c) => c.t === type && !inGame.has(c.id) &&
+      (spicy ? (c.spice || 0) > 0 && c.spice <= settings.spicy : !(c.spice > 0)) &&
+      (type !== "F" || c.fmt !== "player" || S.players.length >= 3));
+    let cands = pool(useSpicy);
+    if (useSpicy && !cands.length) cands = pool(false);
+    let fresh = cands.filter((c) => !used.has(c.id));
+    if (!fresh.length) {
+      // this category is exhausted: forget its history and start again
+      const ids = new Set(cands.map((c) => c.id));
+      localStorage.setItem(LS_USED, JSON.stringify([...used].filter((id) => !ids.has(id))));
+      fresh = cands;
+    }
+    if (!fresh.length) return null;
+    const card = fresh[rand(fresh.length)];
+    markUsed(card.id); S.drawn.push(card.id);
+    return localize(card);
+  }
+  function cardImg(card) {
+    if (!card.img) return "";
+    return `<div class="cardimg"><img src="images/cards/${card.img}" alt="" onerror="this.parentNode.remove()"></div>`;
+  }
+
+  // ---------- board ----------
+  function buildSquares(experimentsOn) {
+    // 48 playable squares: 31 K, 10 F, 5 X, 2 E (E becomes K when experiments are off)
+    let types = [].concat(Array(31).fill("K"), Array(10).fill("F"), Array(5).fill("X"), Array(2).fill("E"));
+    // spread types: try shuffles until no two X or E are adjacent and no F triples
+    let best = null;
+    for (let tries = 0; tries < 500; tries++) {
+      const s = shuffle(types);
+      let ok = true;
+      for (let i = 1; i < s.length; i++) {
+        if ((s[i] === "X" || s[i] === "E") && (s[i - 1] === "X" || s[i - 1] === "E")) { ok = false; break; }
+        if (s[i] === "F" && s[i - 1] === "F") { ok = false; break; }
+      }
+      if (ok) { best = s; break; }
+    }
+    best = best || shuffle(types);
+    if (!experimentsOn) best = best.map((x) => (x === "E" ? "K" : x));
+    const exps = shuffle(EXPERIMENTS);
+    let ei = 0;
+    const sq = [{ type: "S" }];
+    best.forEach((ty) => sq.push(ty === "E" ? { type: "E", exp: exps[ei++ % exps.length] } : { type: ty }));
+    sq.push({ type: "G" });
+    return sq;
+  }
+  // Each new game assigns experiment squares a fresh experiment so all seven appear across games.
+
+  function squarePos(i) {
+    // serpentine across a 1600 x 1000 map, 5 rows of 10, with a gentle wave
+    const row = Math.floor(i / 10), col = i % 10;
+    const x0 = 150, dx = 145;
+    const x = row % 2 === 0 ? x0 + col * dx : x0 + (9 - col) * dx;
+    const y = 120 + row * 190 + Math.sin((x / 1600) * Math.PI * 3 + row) * 22;
+    return { x, y };
+  }
+  const TYPE_STYLE = {
+    K: { fill: "#2f6fd6", icon: "?" }, F: { fill: "#8e44ad", icon: "👥" }, X: { fill: "#e67e22", icon: "😳" },
+    E: { fill: "#27ae60", icon: "🧪" }, S: { fill: "#555", icon: "" }, G: { fill: "#c9a400", icon: "★" }
+  };
+
+  function renderBoard() {
+    const svg = $("#board");
+    const regions = window.REGIONS || [];
+    let h = `<defs><filter id="blur"><feGaussianBlur stdDeviation="28"/></filter>
+      <pattern id="paper" width="40" height="40" patternUnits="userSpaceOnUse"><rect width="40" height="40" fill="#f3ead7"/><circle cx="6" cy="8" r="1" fill="#e2d6bb"/><circle cx="26" cy="30" r="1.2" fill="#e5d9c0"/></pattern></defs>
+      <rect x="0" y="0" width="1600" height="1000" fill="url(#paper)"/>`;
+    // region blobs
+    regions.forEach((r) => {
+      const pts = []; for (let i = r.from; i <= r.to; i++) pts.push(squarePos(i));
+      const cx = pts.reduce((a, p) => a + p.x, 0) / pts.length, cy = pts.reduce((a, p) => a + p.y, 0) / pts.length;
+      const w = Math.max(...pts.map((p) => p.x)) - Math.min(...pts.map((p) => p.x)) + 170;
+      h += `<ellipse cx="${cx}" cy="${cy}" rx="${w / 2}" ry="95" fill="${r.color}" opacity="0.55" filter="url(#blur)"/>`;
+    });
+    // trail
+    let d = ""; for (let i = 0; i < N_SQUARES; i++) { const p = squarePos(i); d += (i ? "L" : "M") + p.x + " " + p.y + " "; }
+    h += `<path d="${d}" fill="none" stroke="#8b6f47" stroke-width="10" stroke-dasharray="4 14" stroke-linecap="round" opacity="0.7"/>`;
+    // region labels
+    regions.forEach((r) => {
+      const pts = []; for (let k = r.from; k <= r.to; k++) pts.push(squarePos(k));
+      const x = (Math.min(...pts.map((p) => p.x)) + Math.max(...pts.map((p) => p.x))) / 2, y = Math.min(...pts.map((p) => p.y)) - 52;
+      const name = r.german ? r.name.de : (r.name[settings.lang] || r.name.en);
+      const gloss = r.gloss ? (r.gloss[settings.lang] || r.gloss.en) : "";
+      const showGloss = gloss && !(settings.lang === "de" && r.german);
+      h += `<text x="${x}" y="${y}" class="regname" text-anchor="middle">${esc(sp(name))}</text>`;
+      if (showGloss) h += `<text x="${x}" y="${y + 22}" class="reggloss" text-anchor="middle">${esc(sp(gloss))}</text>`;
+    });
+    // squares
+    S.squares.forEach((s, i) => {
+      const p = squarePos(i), st = TYPE_STYLE[s.type];
+      const r = s.type === "S" || s.type === "G" ? 44 : 32;
+      h += `<g class="sq" data-i="${i}"><circle cx="${p.x}" cy="${p.y}" r="${r}" fill="${st.fill}" stroke="#fff" stroke-width="4"/>`;
+      if (s.type === "S" || s.type === "G") {
+        const label = s.type === "S" ? t("start2") : t("finish");
+        h += `<text x="${p.x}" y="${p.y + 8}" text-anchor="middle" class="sqicon">${s.type === "G" ? "★" : "▶"}</text>`;
+        h += `<text x="${p.x}" y="${p.y + 66}" text-anchor="middle" class="sqlabel">${esc(label)}</text>`;
+      } else {
+        h += `<text x="${p.x}" y="${p.y + 9}" text-anchor="middle" class="sqicon">${st.icon}</text>`;
+      }
+      h += `</g>`;
+    });
+    h += `<g id="pawns"></g>`;
+    svg.innerHTML = h;
+    renderPawns();
+  }
+  function renderPawns() {
+    const g = $("#pawns"); if (!g) return;
+    let h = "";
+    const byPos = {};
+    S.players.forEach((pl, i) => { (byPos[pl.pos] = byPos[pl.pos] || []).push(i); });
+    S.players.forEach((pl, i) => {
+      const p = squarePos(pl.pos), group = byPos[pl.pos], k = group.indexOf(i), n = group.length;
+      const off = n > 1 ? (k - (n - 1) / 2) * 30 : 0;
+      const x = p.x + off - 26, y = p.y - 44;
+      const pw = pawnOf(pl.pawn);
+      h += `<g class="pawn ${i === S.turn ? "active" : ""}" transform="translate(${x},${y})">
+        <circle cx="26" cy="26" r="27" fill="#fff" stroke="${pl.color}" stroke-width="6"/>
+        <text x="26" y="36" text-anchor="middle" font-size="28">${pw.emoji}</text>
+        <image href="images/pawns/${pw.id}.png" x="2" y="2" width="48" height="48" clip-path="circle(24px at 24px 24px)" onerror="this.remove()"/>
+      </g>`;
+    });
+    g.innerHTML = h;
+  }
+
+  function renderPanel() {
+    const list = $("#playerlist");
+    list.innerHTML = S.players.map((pl, i) => `
+      <div class="pl ${i === S.turn ? "active" : ""}" style="--c:${pl.color}">
+        <span class="marker ${S.answered && S.answered[i] ? "green" : ""}"></span>
+        ${pawnHtml(pl, 40)}
+        <span class="plname">${esc(pl.name)}</span>
+        <span class="plpos">${pl.pos}/${N_SQUARES - 1}</span>
+        ${pl.stuck ? `<span class="badge">${t("stuckBadge")}</span>` : ""}
+        ${pl.marshmallow ? `<span class="badge">${t("waitingBadge")}</span>` : ""}
+      </div>`).join("");
+    $("#turnlabel").textContent = S.winner == null ? t("turnOf", { name: S.players[S.turn].name }) : "";
+    $("#spintext").textContent = t("tapToSpin");
+  }
+  function setAnswered(i, v) { S.answered = S.answered || {}; S.answered[i] = v; renderPanel(); }
+  function clearAnswered() { S.answered = {}; renderPanel(); }
+
+  // ---------- timer ----------
+  function tickTimer() {
+    if (!S) return;
+    const ms = Date.now() - S.startTime - (S.pausedMs || 0);
+    const m = Math.floor(ms / 60000), s = Math.floor((ms % 60000) / 1000);
+    $("#timer").textContent = `${t("elapsed")} ${m}:${String(s).padStart(2, "0")}`;
+  }
+  setInterval(tickTimer, 1000);
+
+  // ---------- modal ----------
+  // show(html, buttons) -> Promise resolving to the value of the clicked button.
+  function show(html, buttons, opts) {
+    opts = opts || {};
+    return new Promise((resolve) => {
+      const m = $("#modal"), box = $("#modalbox");
+      box.className = "modalbox " + (opts.cls || "");
+      box.innerHTML = html + (buttons && buttons.length ? `<div class="btns ${opts.btnCls || ""}">` + buttons.map((b, k) =>
+        `<button class="btn ${b.cls || ""}" data-k="${k}" ${b.style ? `style="${b.style}"` : ""}>${b.label}</button>`).join("") + "</div>" : "");
+      m.classList.add("open");
+      box.querySelectorAll("[data-toggle]").forEach((el) => el.addEventListener("click", () => {
+        const tgt = box.querySelector(el.dataset.toggle); tgt.classList.toggle("hidden");
+      }));
+      box.querySelectorAll(".btns .btn").forEach((el) => el.addEventListener("click", () => {
+        const b = buttons[+el.dataset.k];
+        if (b.keepOpen) { b.onClick && b.onClick(el); return; }
+        m.classList.remove("open"); resolve(b.value);
+      }));
+      if (opts.onOpen) opts.onOpen(box, (v) => { m.classList.remove("open"); resolve(v); });
+    });
+  }
+  const ok = (html, label) => show(html, [{ label: label || t("continue"), value: true, cls: "primary" }]);
+  function header(type, extra) {
+    const st = TYPE_STYLE[type];
+    return `<div class="cardhead" style="background:${st.fill}"><span>${st.icon}</span> ${t("type" + type)}${extra ? " · " + extra : ""}</div>`;
+  }
+  function researchBlock(text, src) {
+    if (!text) return "";
+    return `<button class="btn ghost" data-toggle="#research">${t("researchBtn")}</button>
+      <div id="research" class="research hidden">${esc(text)}${src ? `<div class="src">${t("source")}: ${esc(src)}</div>` : ""}</div>`;
+  }
+
+  // ---------- private answers ----------
+  // The single entry point for answers others must not see. A phone version would replace this function.
+  async function collectPrivate(playerIdx, questionHtml, options) {
+    await show(`<div class="pass" style="--c:${S.players[playerIdx].color}">${pawnHtml(S.players[playerIdx], 90)}
+      <h2>${t("passTo", { name: pname(playerIdx) })}</h2></div>`,
+      [{ label: t("imReady", { name: pname(playerIdx) }), value: true, cls: "primary big" }], { cls: "passbox" });
+    const opts = settings.shuffle ? shuffle(options) : options;
+    const value = await show(`${questionHtml}<p class="note">${t("privateNote")}</p>`,
+      opts.map((o) => ({ label: o.label, value: o.value, cls: "private" })), { btnCls: options.length > 4 ? "grid" : "" });
+    setAnswered(playerIdx, true);
+    await show(`<div class="pass"><div class="tick">✓</div><h2>${t("recorded")}</h2></div>`,
+      [{ label: t("continue"), value: true, cls: "primary" }], { cls: "passbox" });
+    return value;
+  }
+
+  // ---------- movement ----------
+  async function moveBy(i, n, silent) {
+    const pl = S.players[i];
+    const target = Math.max(0, Math.min(N_SQUARES - 1, pl.pos + n));
+    const step = target > pl.pos ? 1 : -1;
+    while (pl.pos !== target) { pl.pos += step; renderPawns(); await sleep(silent ? 60 : 220); }
+    renderPanel(); saveGame();
+    if (pl.pos === N_SQUARES - 1 && S.winner == null) S.winner = i;
+  }
+  async function applyMoves(moves) {
+    // moves: [{i, n}] ; returns HTML summary
+    const lines = [];
+    for (const mv of moves) {
+      if (!mv.n) continue;
+      await moveBy(mv.i, mv.n, true);
+      lines.push(mv.n > 0 ? t("moveForward", { name: pname(mv.i), n: mv.n }) : t("moveBack", { name: pname(mv.i), n: -mv.n }));
+    }
+    return lines.length ? lines.join("<br>") : t("noMove");
+  }
+
+  // ---------- spinner ----------
+  function spinWheel() {
+    return new Promise((resolve) => {
+      const n = 1 + rand(6);
+      const wheel = $("#wheel");
+      S.spinAngle = (S.spinAngle || 0);
+      // wedge k (value k+1) is centred at k*60 degrees; pointer at top
+      const target = 360 * 5 + (360 - ((n - 1) * 60)) ;
+      const base = S.spinAngle - (S.spinAngle % 360);
+      S.spinAngle = base + target;
+      wheel.style.transition = "transform 2.6s cubic-bezier(.17,.67,.2,1)";
+      wheel.style.transform = `rotate(${S.spinAngle}deg)`;
+      setTimeout(() => resolve(n), 2700);
+    });
+  }
+  function buildWheel() {
+    let h = "";
+    const cols = ["#d7263d", "#1b998b", "#f4a300", "#6a4c93", "#2f6fd6", "#e67e22"];
+    for (let k = 0; k < 6; k++) {
+      const a0 = (k * 60 - 30 - 90) * Math.PI / 180, a1 = (k * 60 + 30 - 90) * Math.PI / 180;
+      const x0 = 100 + 95 * Math.cos(a0), y0 = 100 + 95 * Math.sin(a0), x1 = 100 + 95 * Math.cos(a1), y1 = 100 + 95 * Math.sin(a1);
+      h += `<path d="M100 100 L${x0} ${y0} A95 95 0 0 1 ${x1} ${y1} Z" fill="${cols[k]}" stroke="#fff" stroke-width="3"/>`;
+      const am = (k * 60 - 90) * Math.PI / 180;
+      h += `<text x="${100 + 62 * Math.cos(am)}" y="${100 + 62 * Math.sin(am) + 12}" text-anchor="middle" class="wheelnum">${k + 1}</text>`;
+    }
+    h += `<circle cx="100" cy="100" r="18" fill="#fff" stroke="#333" stroke-width="3"/>`;
+    $("#wheel").innerHTML = h;
+  }
+
+  // ---------- turn ----------
+  async function takeTurn() {
+    if (busy || !S || S.winner != null) return;
+    busy = true;
+    try {
+      const i = S.turn, pl = S.players[i];
+      clearAnswered();
+      // marshmallow payout
+      if (pl.marshmallow) {
+        pl.marshmallow = false;
+        const laughed = await show(`${header("E", t("mmTitle"))}<p>${t("mmCheck", { name: pname(i) })}</p>`,
+          [{ label: t("yes"), value: true }, { label: t("no"), value: false, cls: "primary" }]);
+        if (!laughed) await ok(`${header("E", t("mmTitle"))}<p>${await applyMoves([{ i, n: 3 }])}</p>`);
+      }
+      // learned helplessness
+      if (pl.stuck) {
+        const others = S.players.map((p, k) => k).filter((k) => k !== i);
+        const r = await show(`${header("E", t("lhTitle"))}<p>${t("lhRescue", { name: pname(i) })}</p>`,
+          others.map((k) => ({ label: esc(S.players[k].name), value: k, style: `background:${S.players[k].color};color:#fff` }))
+            .concat([{ label: t("lhNobody"), value: -1 }]));
+        if (r >= 0) { pl.stuck = false; await moveBy(r, -1, true); await ok(`<p>${t("lhFree", { name: pname(i) })}</p>`); }
+      }
+      const n = await spinWheel();
+      $("#lastspin").textContent = n;
+      if (pl.stuck) {
+        if (n === 6) { pl.stuck = false; await ok(`${header("E", t("lhTitle"))}<p>${t("lhFree", { name: pname(i) })}</p>`); }
+        else { await ok(`${header("E", t("lhTitle"))}<p>${t("lhStill")}</p>`); return endTurn(); }
+      }
+      await moveBy(i, n);
+      if (S.winner != null) return finishGame();
+      const sq = S.squares[pl.pos];
+      if (sq.type === "K") await knowledgeCard(i);
+      else if (sq.type === "F") await friendsCard(i);
+      else if (sq.type === "X") await fauxPasCard(i);
+      else if (sq.type === "E") await experiment(i, sq.exp);
+      if (S.winner != null) return finishGame();
+      await endTurn();
+    } finally { busy = false; }
+  }
+  async function endTurn() {
+    clearAnswered();
+    S.turn = (S.turn + 1) % S.players.length;
+    renderPawns(); renderPanel(); saveGame();
+    await checkTime();
+  }
+  async function checkTime() {
+    if (!settings.timeLimit || S.timeDeclared) return;
+    if (Date.now() - S.startTime < settings.timeLimit * 60000) return;
+    S.timeDeclared = true;
+    const leader = S.players.map((p, k) => k).sort((a, b) => S.players[b].pos - S.players[a].pos)[0];
+    const r = await show(`<h2>⏰</h2><p>${t("timeUp", { min: settings.timeLimit, name: pname(leader) })}</p>`,
+      [{ label: t("declare", { name: pname(leader) }), value: "end", cls: "primary" }, { label: t("keepPlaying"), value: "go" }]);
+    if (r === "end") { S.winner = leader; finishGame(); }
+    saveGame();
+  }
+
+  // ---------- Knowledge ----------
+  async function knowledgeCard(i) {
+    const c = drawCard("K");
+    if (!c) return;
+    const head = header("K", c.spice ? "🌶".repeat(c.spice) : "") + cardImg(c) + `<p class="q">${esc(c.q)}</p>`;
+    let bet = 0;
+    if (settings.betting) {
+      const r = await show(head + `<p class="note">${t("betPrompt")}<br>${t("betRule")}</p>`,
+        [1, 2, 3].map((b) => ({ label: t("betN", { n: b }), value: b })).concat([{ label: t("skip"), value: "skip", cls: "ghost" }]));
+      if (r === "skip") return;
+      bet = r;
+    }
+    const order = shuffle(c.opts.map((o, k) => k));
+    const pick = await show(head, order.map((k) => ({ label: esc(c.opts[k]), value: k, cls: "opt" }))
+      .concat(settings.betting ? [] : [{ label: t("skip"), value: "skip", cls: "ghost" }]), { btnCls: "col" });
+    if (pick === "skip") return;
+    const right = pick === c.a;
+    const n = settings.betting ? (right ? 1 + bet : -bet) : (right ? 2 : 0);
+    const pl = S.players[i];
+    pl.stats.kTotal++; if (right) pl.stats.kRight++;
+    if (settings.betting) { pl.stats.betSum += bet; pl.stats.betNet += n; }
+    S.kHistory.push({ q: c.q, right: right ? [i] : [] });
+    const summary = await applyMoves([{ i, n }]);
+    await ok(header("K") + `<p class="q">${esc(c.q)}</p>
+      <p class="verdict ${right ? "good" : "bad"}">${right ? t("correct") : t("wrong")} ${t("answerWas", { a: esc(c.opts[c.a]) })}</p>
+      <p>${esc(c.exp || "")}</p>${c.src ? `<p class="src">${t("source")}: ${esc(c.src)}</p>` : ""}<p class="moves">${summary}</p>`);
+  }
+
+  // ---------- Know Your Friends ----------
+  function friendOptions(c, subject) {
+    if (c.fmt === "scale") return Array.from({ length: 10 }, (_, k) => ({ label: String(k + 1), value: k + 1 }));
+    if (c.fmt === "player") return S.players.map((p, k) => k).filter((k) => k !== subject)
+      .map((k) => ({ label: esc(S.players[k].name), value: k }));
+    return c.opts.map((o, k) => ({ label: esc(o), value: k }));
+  }
+  function labelOf(c, v) { if (c.fmt === "scale") return String(v); if (c.fmt === "player") return esc(S.players[v].name); return esc(c.opts[v]); }
+  function points(c, guess, actual) {
+    if (c.fmt === "scale") { const d = Math.abs(guess - actual); return d === 0 ? 3 : d === 1 ? 2 : d === 2 ? 1 : 0; }
+    return guess === actual ? 2 : 0;
+  }
+  async function friendsCard(subject) {
+    const c = drawCard("F");
+    if (!c) return;
+    const mode = c.mode === "private" ? "private" : "group";
+    const qHtml = (who) => header("F", c.spice ? "🌶".repeat(c.spice) : "") + cardImg(c) +
+      `<p class="subject">${t("subjectIs", { name: pname(subject) })}</p><p class="q">${esc(c.q)}</p>` +
+      (c.fmt === "scale" ? `<p class="note">${t("scaleHint")}</p>` : "") + (who || "");
+    const go = await show(qHtml(`<p>${t("subjectFirst", { name: pname(subject) })} ${mode === "group" ? t("groupPredict", { name: pname(subject) }) : t("privatePredict")}</p>`),
+      [{ label: t("continue"), value: "go", cls: "primary" }, { label: t("skip"), value: "skip", cls: "ghost" }]);
+    if (go === "skip") return;
+    const options = friendOptions(c, subject);
+    const actual = await collectPrivate(subject, qHtml(), options);
+    let insight = null;
+    if (mode === "group") {
+      insight = await show(qHtml(`<p class="q2">${t("selfInsight")}</p><p class="note">${t("privateNote")}</p>`),
+        shuffle([{ label: t("yes"), value: true, cls: "private" }, { label: t("no"), value: false, cls: "private" }]));
+    }
+    const others = S.players.map((p, k) => k).filter((k) => k !== subject);
+    const moves = []; const lines = [];
+    const sub = S.players[subject]; sub.stats.subjTimes++;
+    if (mode === "group") {
+      const guess = await show(qHtml(`<p class="q2">${t("groupPredict", { name: pname(subject) })}</p>`),
+        options.map((o) => ({ label: o.label, value: o.value })), { btnCls: options.length > 4 ? "grid" : "" });
+      const pts = points(c, guess, actual);
+      lines.push(`${t("groupGuess")}: <b>${labelOf(c, guess)}</b>`);
+      others.forEach((k) => { moves.push({ i: k, n: pts }); if (pts) S.players[k].stats.predRight++; S.players[k].stats.predTotal++; });
+      sub.stats.subjGuessed += pts ? 1 : 0;
+      if (insight === (pts > 0)) { moves.push({ i: subject, n: 1 }); lines.push(t("insightRight", { name: pname(subject) })); }
+    } else {
+      let nRight = 0;
+      for (const k of others) {
+        const g = await collectPrivate(k, qHtml(`<p class="q2">${t("predictFor", { name: pname(subject) })}</p>`), options);
+        const pts = points(c, g, actual);
+        lines.push(`${t("guessOf", { name: pname(k) })}: <b>${labelOf(c, g)}</b>`);
+        moves.push({ i: k, n: pts });
+        S.players[k].stats.predTotal++; if (pts) { S.players[k].stats.predRight++; nRight++; }
+      }
+      sub.stats.subjGuessed += nRight / others.length;
+      if (others.length >= 2 && nRight > 0 && nRight < others.length) { moves.push({ i: subject, n: 2 }); lines.push(t("subjectBonus", { name: pname(subject) })); }
+    }
+    await show(qHtml(), [{ label: t("revealBtn"), value: true, cls: "primary big" }]);
+    const summary = await applyMoves(moves);
+    clearAnswered();
+    await ok(header("F") + `<p class="q">${esc(c.q)}</p>
+      <div class="reveal"><div class="actual">${t("actual", { name: pname(subject) })}: <b>${labelOf(c, actual)}</b></div>${lines.map((l) => `<div>${l}</div>`).join("")}</div>
+      <p class="moves">${summary}</p>${researchBlock(c.research, c.src)}`);
+  }
+
+  // ---------- Faux Pas ----------
+  async function fauxPasCard(i) {
+    const c = drawCard("X");
+    if (!c) return;
+    const back = c.back || 2;
+    const body = header("X") + cardImg(c) + `<p class="q">${esc(c.q)}</p><p class="verdict bad">${t("moveBack", { name: pname(i), n: back })}</p>` + researchBlock(c.research, c.src);
+    const r = await show(body, [{ label: t("accept"), value: "accept", cls: "primary" }, { label: t("confess"), value: "confess" }, { label: t("skip"), value: "skip", cls: "ghost" }]);
+    if (r === "skip") return;
+    let n = back;
+    if (r === "confess") {
+      const v = await show(header("X") + `<p>${t("confessVote")}</p>`, [{ label: t("approved"), value: true, cls: "primary" }, { label: t("rejected"), value: false }]);
+      if (v) n = Math.ceil(back / 2);
+    }
+    S.players[i].stats.faux++;
+    const summary = await applyMoves([{ i, n: -n }]);
+    await ok(header("X") + `<p class="moves">${summary}</p>`);
+  }
+
+  // ---------- Experiments ----------
+  async function pickOther(i, title, text) {
+    const others = S.players.map((p, k) => k).filter((k) => k !== i);
+    if (others.length === 1) return others[0];
+    return show(header("E", title) + `<p>${text}</p><p>${t("expPick")}</p>`,
+      others.map((k) => ({ label: esc(S.players[k].name), value: k, style: `background:${S.players[k].color};color:#fff` })));
+  }
+  async function experiment(i, kind) {
+    const name = pname(i);
+    if (kind === "ultimatum") {
+      const o = await pickOther(i, t("ultTitle"), t("ultText", { name }));
+      const offer = await show(header("E", t("ultTitle")) + `<p>${t("ultOffer", { other: pname(o) })}</p>`,
+        [0, 1, 2, 3, 4].map((v) => ({ label: String(v), value: v })));
+      const acc = await show(header("E", t("ultTitle")) + `<p>${t("ultRespond", { other: pname(o), name, n: offer, k: 4 - offer })}</p>`,
+        [{ label: t("accept2"), value: true, cls: "primary" }, { label: t("refuse"), value: false }]);
+      const summary = acc ? await applyMoves([{ i, n: 4 - offer }, { i: o, n: offer }]) : t("noMove");
+      await ok(header("E", t("ultTitle")) + `<p class="moves">${summary}</p>` + researchBlock(t("ultResearch")));
+    } else if (kind === "pd") {
+      const o = await pickOther(i, t("pdTitle"), t("pdText", { name, other: "…" }));
+      await ok(header("E", t("pdTitle")) + `<p>${t("pdText", { name, other: pname(o) })}</p>`);
+      const opts = [{ label: t("cooperate"), value: "C" }, { label: t("defect"), value: "D" }];
+      const q = (k) => header("E", t("pdTitle")) + `<p>${t("pdText", { name, other: pname(o) })}</p><p class="q2">${pname(k)}?</p>`;
+      const a = await collectPrivate(i, q(i), opts), b = await collectPrivate(o, q(o), opts);
+      const pay = { CC: [2, 2], CD: [-1, 3], DC: [3, -1], DD: [0, 0] }[a + b];
+      const summary = await applyMoves([{ i, n: pay[0] }, { i: o, n: pay[1] }]);
+      clearAnswered();
+      await ok(header("E", t("pdTitle")) + `<div class="reveal"><div>${name}: <b>${a === "C" ? t("cooperate") : t("defect")}</b></div><div>${pname(o)}: <b>${b === "C" ? t("cooperate") : t("defect")}</b></div></div><p class="moves">${summary}</p>` + researchBlock(t("pdResearch")));
+    } else if (kind === "marshmallow") {
+      const r = await show(header("E", t("mmTitle")) + `<p>${t("mmText")}</p>` + researchBlock(t("mmResearch")),
+        [{ label: t("mmNow"), value: "now" }, { label: t("mmWait"), value: "wait", cls: "primary" }]);
+      if (r === "now") await ok(header("E", t("mmTitle")) + `<p class="moves">${await applyMoves([{ i, n: 1 }])}</p>`);
+      else { S.players[i].marshmallow = true; renderPanel(); }
+    } else if (kind === "bystander") {
+      await show(header("E", t("byTitle")) + `<p>${t("byText")}</p>`, [{ label: t("byGo"), value: true, cls: "primary big" }]);
+      const winner = await show(`<div class="alarm">🚨 <span id="countdown">5</span></div>`,
+        shuffle(S.players.map((p, k) => ({ label: t("help", { name: esc(p.name) }), value: k, cls: "big", style: `background:${p.color};color:#fff` }))),
+        { cls: "alarmbox", btnCls: "grid2", onOpen: (box, done) => {
+          let n = 5; const iv = setInterval(() => { n--; const el = box.querySelector("#countdown"); if (el) el.textContent = n;
+            if (n <= 0) { clearInterval(iv); done(-1); } }, 1000);
+          box.querySelectorAll(".btns .btn").forEach((b) => b.addEventListener("click", () => clearInterval(iv)));
+        } });
+      let summary, msg;
+      if (winner >= 0) { msg = t("byWinner", { name: pname(winner) }); summary = await applyMoves([{ i: winner, n: 2 }]); }
+      else { msg = t("byNobody"); summary = await applyMoves(S.players.map((p, k) => ({ i: k, n: -1 }))); }
+      await ok(header("E", t("byTitle")) + `<p class="verdict">${msg}</p><p class="moves">${summary}</p>` + researchBlock(t("byResearch")));
+    } else if (kind === "helpless") {
+      S.players[i].stuck = true; renderPanel();
+      await ok(header("E", t("lhTitle")) + `<p>${t("lhText", { name })}</p>` + researchBlock(t("lhResearch")));
+    } else if (kind === "replication") {
+      const hits = S.kHistory.filter((h) => h.right.length);
+      if (!hits.length) { await ok(header("E", t("rcTitle")) + `<p>${t("rcText")}</p><p>${t("rcNone")}</p>` + researchBlock(t("rcResearch"))); return; }
+      const h = hits[rand(hits.length)];
+      const summary = await applyMoves(h.right.map((k) => ({ i: k, n: -1 })));
+      h.right = [];
+      await ok(header("E", t("rcTitle")) + `<p>${t("rcText")}</p><p>${t("rcCard", { q: esc(h.q), names: "" })}</p><p class="moves">${summary}</p>` + researchBlock(t("rcResearch")));
+    } else {
+      await ok(header("E", t("plTitle")) + `<p class="placebo">✨💊✨</p><p>${t("plText")}</p>` + researchBlock(t("plResearch")));
+    }
+  }
+
+  // ---------- end of game ----------
+  async function finishGame() {
+    saveGame();
+    const P = S.players;
+    const best = (score, filter, low) => {
+      const c = P.map((p, k) => k).filter((k) => !filter || filter(P[k]));
+      if (!c.length) return null;
+      c.sort((a, b) => (low ? score(P[a]) - score(P[b]) : score(P[b]) - score(P[a])));
+      return c[0];
+    };
+    const awards = [
+      ["awardMind", best((p) => p.stats.predRight, (p) => p.stats.predTotal > 0)],
+      ["awardPredictable", best((p) => p.stats.subjGuessed / p.stats.subjTimes, (p) => p.stats.subjTimes > 0)],
+      ["awardEnigma", best((p) => p.stats.subjGuessed / p.stats.subjTimes, (p) => p.stats.subjTimes > 0, true)],
+      ["awardKnow", best((p) => p.stats.kRight, (p) => p.stats.kTotal > 0)],
+      ["awardOverconf", settings.betting ? best((p) => p.stats.betNet - p.stats.betSum, (p) => p.stats.betSum > 0, true) : null],
+      ["awardAwkward", best((p) => p.stats.faux, (p) => p.stats.faux > 0)]
+    ].filter((a) => a[0] !== "awardOverconf" || settings.betting);
+    const w = S.winner;
+    localStorage.removeItem(LS_GAME);
+    await show(`<div class="winner" style="--c:${P[w].color}">${pawnHtml(P[w], 120)}<h1>${t("wins", { name: pname(w) })}</h1></div>
+      <h3>${t("awards")}</h3><table class="awards">${awards.map((a) => `<tr><td>${t(a[0])}</td><td>${a[1] == null ? t("awardNone") : pname(a[1])}</td></tr>`).join("")}</table>`,
+      [{ label: t("newGame2"), value: true, cls: "primary" }], { cls: "wide" });
+    S = null; showSetup();
+  }
+
+  // ---------- setup ----------
+  function showSetup() {
+    $("#game").classList.add("hidden");
+    const el = $("#setup"); el.classList.remove("hidden");
+    const langs = [["en", "English"], ["es", "Español"], ["de", "Deutsch"], ["ro", "Română"]];
+    const saved = localStorage.getItem(LS_GAME);
+    el.innerHTML = `
+      <div class="logo"><h1>${t("title")}</h1><p>${t("subtitle")}</p></div>
+      ${saved ? `<button class="btn primary big" id="resume">${t("resume")}</button>` : ""}
+      <div class="setupgrid">
+        <section>
+          <label>${t("language")}</label>
+          <div class="seg">${langs.map((l) => `<button class="segb ${settings.lang === l[0] ? "on" : ""}" data-lang="${l[0]}">${l[1]}</button>`).join("")}</div>
+          ${settings.lang === "en" ? `<label>${t("spelling")}</label><div class="seg">
+            <button class="segb ${settings.spelling === "UK" ? "on" : ""}" data-sp="UK">${t("british")}</button>
+            <button class="segb ${settings.spelling === "US" ? "on" : ""}" data-sp="US">${t("american")}</button></div>` : ""}
+          <label>${t("spicy")}</label>
+          <div class="seg">${[0, 1, 2, 3].map((v) => `<button class="segb ${settings.spicy === v ? "on" : ""}" data-spicy="${v}">${"🌶".repeat(v) || "🚫"} ${t("spicy" + v)}</button>`).join("")}</div>
+          <label class="chk"><input type="checkbox" id="optExp" ${settings.experiments ? "checked" : ""}> ${t("experiments")}</label>
+          <label class="chk"><input type="checkbox" id="optBet" ${settings.betting ? "checked" : ""}> ${t("betting")}</label>
+          <label class="chk"><input type="checkbox" id="optShuf" ${settings.shuffle ? "checked" : ""}> ${t("shuffle")}</label>
+          <label>${t("timeLimit")} <input type="number" id="optTime" min="0" max="240" value="${settings.timeLimit}"></label>
+          <button class="btn ghost small" id="resetDeck">${t("resetDeck")}</button>
+        </section>
+        <section>
+          <label>${t("players")}</label>
+          <div id="plsetup">${settings.players.map((p, k) => `
+            <div class="plrow" style="--c:${PLAYER_COLORS[k]}">
+              <span class="dot"></span>
+              <input type="text" data-k="${k}" class="pn" placeholder="${t("playerName")} ${k + 1}" value="${esc(p.name)}">
+              <select data-k="${k}" class="pp">${PAWNS.map((pw) => `<option value="${pw.id}" ${pw.id === p.pawn ? "selected" : ""}>${pw.emoji} ${esc(pw.name[settings.lang] || pw.name.en)}</option>`).join("")}</select>
+              ${settings.players.length > 2 ? `<button class="btn ghost small rm" data-k="${k}">✕</button>` : ""}
+            </div>`).join("")}</div>
+          ${settings.players.length < 4 ? `<button class="btn small" id="addpl">+ ${t("addPlayer")}</button>` : ""}
+          <button class="btn primary big" id="startbtn">${t("start")}</button>
+        </section>
+      </div>`;
+    const rerender = () => { saveSettings(); showSetup(); };
+    el.querySelectorAll("[data-lang]").forEach((b) => b.onclick = () => { settings.lang = b.dataset.lang; rerender(); });
+    el.querySelectorAll("[data-sp]").forEach((b) => b.onclick = () => { settings.spelling = b.dataset.sp; rerender(); });
+    el.querySelectorAll("[data-spicy]").forEach((b) => b.onclick = () => { settings.spicy = +b.dataset.spicy; rerender(); });
+    el.querySelectorAll(".pn").forEach((inp) => inp.oninput = () => { settings.players[+inp.dataset.k].name = inp.value; saveSettings(); });
+    el.querySelectorAll(".pp").forEach((s) => s.onchange = () => { settings.players[+s.dataset.k].pawn = s.value; saveSettings(); });
+    el.querySelectorAll(".rm").forEach((b) => b.onclick = () => { settings.players.splice(+b.dataset.k, 1); rerender(); });
+    const add = $("#addpl"); if (add) add.onclick = () => { settings.players.push({ name: "", pawn: PAWNS[settings.players.length + 3].id }); rerender(); };
+    $("#optExp").onchange = (e) => { settings.experiments = e.target.checked; saveSettings(); };
+    $("#optBet").onchange = (e) => { settings.betting = e.target.checked; saveSettings(); };
+    $("#optShuf").onchange = (e) => { settings.shuffle = e.target.checked; saveSettings(); };
+    $("#optTime").onchange = (e) => { settings.timeLimit = Math.max(0, +e.target.value || 0); saveSettings(); };
+    $("#resetDeck").onclick = () => { localStorage.removeItem(LS_USED); };
+    $("#startbtn").onclick = startGame;
+    const rs = $("#resume"); if (rs) rs.onclick = () => { S = JSON.parse(saved); enterGame(); };
+  }
+  function startGame() {
+    const pls = settings.players.map((p, k) => ({
+      name: p.name.trim() || `${t("playerName")} ${k + 1}`, pawn: p.pawn, color: PLAYER_COLORS[k], pos: 0,
+      stuck: false, marshmallow: false,
+      stats: { kTotal: 0, kRight: 0, betSum: 0, betNet: 0, predTotal: 0, predRight: 0, subjTimes: 0, subjGuessed: 0, faux: 0 }
+    }));
+    S = { players: pls, turn: 0, squares: buildSquares(settings.experiments), startTime: Date.now(), drawn: [], kHistory: [], winner: null, answered: {} };
+    saveGame(); enterGame();
+  }
+  function enterGame() {
+    $("#setup").classList.add("hidden"); $("#game").classList.remove("hidden");
+    buildWheel(); renderBoard(); renderPanel(); tickTimer();
+    $("#menubtn").textContent = t("menu");
+  }
+
+  // ---------- wiring ----------
+  window.addEventListener("DOMContentLoaded", () => {
+    $("#spinner").addEventListener("click", takeTurn);
+    $("#menubtn").addEventListener("click", async () => {
+      if (busy) return;
+      const r = await show(`<h2>${t("confirmQuit")}</h2>`, [{ label: t("endGame"), value: "end" }, { label: t("close"), value: "close", cls: "primary" }]);
+      if (r === "end") { localStorage.removeItem(LS_GAME); S = null; showSetup(); }
+    });
+    showSetup();
+  });
+  // exposed for testing
+  window.__behave = { get state() { return S; }, render: () => { renderPawns(); renderPanel(); },
+    test: { K: () => knowledgeCard(S.turn), F: () => friendsCard(S.turn), X: () => fauxPasCard(S.turn), E: (k) => experiment(S.turn, k) }, settings, t, drawCard: (ty) => drawCard(ty) };
+})();

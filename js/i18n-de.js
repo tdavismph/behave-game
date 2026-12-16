@@ -13,7 +13,8 @@ window.I18N.de = {
   correct: "Richtig.", wrong: "Falsch.", answerWas: "Die Antwort: {a}",
   moveForward: "{name} rückt {n} vor.", moveBack: "{name} geht {n} zurück.", noMove: "Keine Bewegung.",
   source: "Quelle", researchBtn: "Was sagt die Forschung?", hideResearch: "Forschung ausblenden",
-  betIntro: "So funktioniert das Wetten: Bevor du die Antwortmöglichkeiten siehst, gibst du an, wie sicher du bist, indem du 1, 2 oder 3 Felder setzt. Bei richtiger Antwort rückst du 1 Feld plus deinen Einsatz vor. Bei falscher Antwort gehst du um deinen Einsatz zurück. Setze nur hoch, wenn du es wirklich weißt.",
+  pause: "Pause", quit: "Beenden", paused: "Spiel pausiert", pausedText: "Die Uhr ist angehalten. Nichts geht verloren.", resumeGame: "Weiter", quitText: "Das beendet das Spiel für alle und lässt sich nicht rückgängig machen.", quitYes: "Ja, Spiel beenden", quitNo: "Nein, weiterspielen",
+    betIntro: "So funktioniert das Wetten: Bevor du die Antwortmöglichkeiten siehst, gibst du an, wie sicher du bist, indem du 1, 2 oder 3 Felder setzt. Bei richtiger Antwort rückst du 1 Feld plus deinen Einsatz vor. Bei falscher Antwort gehst du um deinen Einsatz zurück. Setze nur hoch, wenn du es wirklich weißt.",
     betPrompt: "Wie sicher bist du? Setze, bevor du die Antworten siehst.", betN: "{n} setzen",
   betRule: "Richtig: 1 + Einsatz vor. Falsch: Einsatz zurück.",
   passTo: "Gib das Tablet an {name}", imReady: "Ich bin {name}. Zeig es mir.",
@@ -60,7 +61,7 @@ window.I18N.de = {
   wins: "{name} erreicht die Erleuchtung und gewinnt!", awards: "Auszeichnungen",
   awardMind: "Beste Gedankenleserin / bester Gedankenleser", awardPredictable: "Am leichtesten zu durchschauen", awardEnigma: "Das Rätsel", awardOverconf: "Am meisten überschätzt",
   awardAwkward: "Sozial am ungeschicktesten", awardKnow: "Wandelndes Lehrbuch", awardNone: "(niemand qualifiziert)",
-  newGame2: "Noch einmal spielen", confirmQuit: "Dieses Spiel beenden?", endGame: "Spiel beenden", close: "Schließen",
+  newGame2: "Noch einmal spielen", confirmQuit: "Bist du sicher?", endGame: "Spiel beenden", close: "Schließen",
   finish: "Erleuchtung", start2: "Wartezimmer der Ethikkommission",
   cardsLeft: "Karten bis zur Wiederholung", resetDeck: "Kartenverlauf zurücksetzen",
   stuckBadge: "festgesetzt", waitingBadge: "Marshmallow", pickPlayer: "Spieler wählen",
@@ -72,6 +73,6 @@ window.I18N.de = {
   infoShuffle: "Wird das Tablet auf einen Fernseher gespiegelt, könnten andere sehen, wohin getippt wird. Ist dies an, erscheinen die Tasten für geheime Antworten jedes Mal in zufälliger Reihenfolge.",
   infoTime: "Nach so vielen Minuten erklärt das Spiel die am weitesten vorne liegende Person zum Sieger. Man kann annehmen oder bis zum Ziel weiterspielen. 0 = kein Limit.",
   infoReset: "Das Spiel merkt sich gesehene Karten, damit sie sich erst wiederholen, wenn der Stapel aufgebraucht ist (etwa 5 Spiele). Diese Taste löscht den Verlauf.",
-  infoPlayers: "Zwei bis vier Spieler. Jeder wählt eine Figur und einen Namen; das Spiel spricht alle mit Namen an.",
+  infoPlayers: "Wähle 2, 3 oder 4 Spieler. Jeder wählt eine Figur und einen Namen; das Spiel spricht alle mit Namen an.",
   infoSkip: "Bei Kenne-deine-Freunde-Karten darf jeder pro Spiel bis zu 2 Karten überspringen. Niemand bewegt sich, und der Zug endet."
 };

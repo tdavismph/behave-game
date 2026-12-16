@@ -308,7 +308,7 @@
 
   // ---------- timer ----------
   function tickTimer() {
-    if (!S) return;
+    if (!S || pausedAt) return;
     const ms = Date.now() - S.startTime - (S.pausedMs || 0);
     const m = Math.floor(ms / 60000), s = Math.floor((ms % 60000) / 1000);
     $("#timer").textContent = `${t("elapsed")} ${m}:${String(s).padStart(2, "0")}`;
@@ -763,6 +763,7 @@
         </section>
         <section>
           <label>${t("players")}${info("infoPlayers")}</label>
+          <div class="seg" id="npseg">${[2, 3, 4].map((n) => `<button class="segb ${settings.players.length === n ? "on" : ""}" data-np="${n}">${n}</button>`).join("")}</div>
           <div id="plsetup">${settings.players.map((p, k) => `
             <div class="plrow" style="--c:${PLAYER_COLORS[k]}">
               <span class="dot"></span>
@@ -781,6 +782,15 @@
     el.querySelectorAll("[data-spicy]").forEach((b) => b.onclick = () => { settings.spicy = +b.dataset.spicy; rerender(); });
     el.querySelectorAll(".pn").forEach((inp) => inp.oninput = () => { settings.players[+inp.dataset.k].name = inp.value; saveSettings(); });
     el.querySelectorAll(".pp").forEach((s) => s.onchange = () => { settings.players[+s.dataset.k].pawn = s.value; saveSettings(); });
+    el.querySelectorAll("[data-np]").forEach((b) => b.onclick = () => {
+      const n = +b.dataset.np;
+      while (settings.players.length > n) settings.players.pop();
+      while (settings.players.length < n) {
+        const free = PAWNS.find((pw) => !settings.players.some((q) => q.pawn === pw.id)) || PAWNS[0];
+        settings.players.push({ name: "", pawn: free.id });
+      }
+      rerender();
+    });
     el.querySelectorAll(".rm").forEach((b) => b.onclick = () => { settings.players.splice(+b.dataset.k, 1); rerender(); });
     const add = $("#addpl"); if (add) add.onclick = () => { settings.players.push({ name: "", pawn: PAWNS[settings.players.length + 3].id }); rerender(); };
     $("#optExp").onchange = (e) => { settings.experiments = e.target.checked; saveSettings(); };
@@ -809,20 +819,41 @@
     if (S.pending) resumePending(); else flushMoves(true).then(() => { renderPawns(); renderPanel(); });
     return true;
   }
+  // Pause and Quit use their own overlay, so they work at any moment, even while a card is open.
+  function overlay(html, buttons) {
+    return new Promise((resolve) => {
+      const o = $("#overlay"), box = $("#overlaybox");
+      box.innerHTML = html + `<div class="btns">` + buttons.map((b, k) => `<button class="btn ${b.cls || ""}" data-k="${k}">${b.label}</button>`).join("") + "</div>";
+      o.classList.add("open");
+      box.querySelectorAll(".btn").forEach((el) => el.onclick = () => { o.classList.remove("open"); resolve(buttons[+el.dataset.k].value); });
+    });
+  }
+  let pausedAt = 0;
+  async function pauseGame() {
+    if (!S || pausedAt) return;
+    pausedAt = Date.now(); saveGame();
+    await overlay(`<h2>⏸ ${t("paused")}</h2><p>${t("pausedText")}</p>`, [{ label: t("resumeGame"), value: 1, cls: "primary big" }]);
+    S.pausedMs = (S.pausedMs || 0) + (Date.now() - pausedAt); pausedAt = 0; saveGame(); tickTimer();
+  }
+  async function quitGame() {
+    if (!S || pausedAt) return;
+    pausedAt = Date.now(); // the clock also stops while the question is on screen
+    const r = await overlay(`<h2>${t("confirmQuit")}</h2><p>${t("quitText")}</p>`,
+      [{ label: t("quitYes"), value: "end" }, { label: t("quitNo"), value: "stay", cls: "primary" }]);
+    if (r === "end") { localStorage.removeItem(LS_GAME); S = null; location.reload(); return; }
+    S.pausedMs = (S.pausedMs || 0) + (Date.now() - pausedAt); pausedAt = 0; saveGame();
+  }
   function enterGame() {
     $("#setup").classList.add("hidden"); $("#game").classList.remove("hidden");
     buildWheel(); renderBoard(); renderPanel(); tickTimer();
-    $("#menubtn").textContent = t("menu");
+    $("#pausebtn").textContent = "⏸ " + t("pause"); $("#quitbtn").textContent = "✕ " + t("quit");
   }
 
   // ---------- wiring ----------
   window.addEventListener("DOMContentLoaded", () => {
     $("#spinner").addEventListener("click", takeTurn);
-    $("#menubtn").addEventListener("click", async () => {
-      if (busy) return;
-      const r = await show(`<h2>${t("confirmQuit")}</h2>`, [{ label: t("endGame"), value: "end" }, { label: t("close"), value: "close", cls: "primary" }]);
-      if (r === "end") { localStorage.removeItem(LS_GAME); S = null; showSetup(); }
-    });
+    $("#pausebtn").addEventListener("click", pauseGame);
+    $("#quitbtn").addEventListener("click", quitGame);
     // A refresh in the middle of a game goes straight back to the game.
     const saved = localStorage.getItem(LS_GAME);
     if (!(saved && resumeSaved(saved))) showSetup();

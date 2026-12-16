@@ -13,7 +13,8 @@ window.I18N.es = {
   correct: "Correcto.", wrong: "Incorrecto.", answerWas: "La respuesta: {a}",
   moveForward: "{name} avanza {n}.", moveBack: "{name} retrocede {n}.", noMove: "Nadie se mueve.",
   source: "Fuente", researchBtn: "¿Qué dice la investigación?", hideResearch: "Ocultar investigación",
-  betIntro: "Cómo funcionan las apuestas: antes de ver las opciones, indica cuánta confianza tienes apostando 1, 2 o 3 casillas. Si aciertas, avanzas 1 casilla más tu apuesta. Si fallas, retrocedes lo apostado. Apuesta alto solo cuando lo sepas de verdad.",
+  pause: "Pausa", quit: "Salir", paused: "Partida en pausa", pausedText: "El reloj está parado. No se pierde nada.", resumeGame: "Reanudar", quitText: "Esto termina la partida para todos y no se puede deshacer.", quitYes: "Sí, salir de la partida", quitNo: "No, seguir jugando",
+    betIntro: "Cómo funcionan las apuestas: antes de ver las opciones, indica cuánta confianza tienes apostando 1, 2 o 3 casillas. Si aciertas, avanzas 1 casilla más tu apuesta. Si fallas, retrocedes lo apostado. Apuesta alto solo cuando lo sepas de verdad.",
     betPrompt: "¿Cuánta confianza tienes? Apuesta antes de ver las opciones.", betN: "Apostar {n}",
   betRule: "Acierto: avanzas 1 + la apuesta. Fallo: retrocedes lo apostado.",
   passTo: "Pasa la tableta a {name}", imReady: "Soy {name}. Muéstramelo.",
@@ -60,7 +61,7 @@ window.I18N.es = {
   wins: "¡{name} alcanza la Iluminación y gana!", awards: "Premios",
   awardMind: "Mejor lector de mentes", awardPredictable: "Más predecible", awardEnigma: "El enigma", awardOverconf: "Exceso de confianza",
   awardAwkward: "Más torpe socialmente", awardKnow: "Enciclopedia andante", awardNone: "(nadie cumple los requisitos)",
-  newGame2: "Jugar otra vez", confirmQuit: "¿Terminar esta partida?", endGame: "Terminar partida", close: "Cerrar",
+  newGame2: "Jugar otra vez", confirmQuit: "¿Seguro?", endGame: "Terminar partida", close: "Cerrar",
   finish: "Iluminación", start2: "Sala de espera del Comité de Ética",
   cardsLeft: "Cartas restantes antes de repetir", resetDeck: "Reiniciar historial de cartas",
   stuckBadge: "atrapado", waitingBadge: "golosina", pickPlayer: "Elige un jugador",
@@ -72,6 +73,6 @@ window.I18N.es = {
   infoShuffle: "Si la tableta se refleja en una TV, otros podrían ver dónde se toca. Con esto activado, los botones de respuesta privada aparecen cada vez en un orden aleatorio.",
   infoTime: "Cuando pasen estos minutos, el juego nombra ganador a quien vaya más adelantado. Puedes aceptarlo o seguir jugando hasta el final. 0 = sin límite.",
   infoReset: "El juego recuerda qué cartas habéis visto para que no se repitan hasta agotar la baraja (unas 5 partidas). Este botón borra ese historial.",
-  infoPlayers: "De dos a cuatro jugadores. Cada uno elige ficha y nombre; el juego se dirige a cada jugador por su nombre.",
+  infoPlayers: "Elige 2, 3 o 4 jugadores. Cada uno elige ficha y nombre; el juego se dirige a cada jugador por su nombre.",
   infoSkip: "En las cartas de Conoce a tus amigos, cada jugador puede saltar hasta 2 cartas por partida. Nadie se mueve y termina el turno."
 };

@@ -13,7 +13,8 @@ window.I18N.ro = {
   correct: "Corect.", wrong: "Greșit.", answerWas: "Răspunsul: {a}",
   moveForward: "{name} avansează {n}.", moveBack: "{name} se întoarce {n}.", noMove: "Nicio mutare.",
   source: "Sursa", researchBtn: "Ce spune cercetarea?", hideResearch: "Ascunde cercetarea",
-  betIntro: "Cum funcționează pariul: înainte să vezi variantele de răspuns, arăți cât de sigur ești pariind 1, 2 sau 3 căsuțe. Dacă răspunzi corect, avansezi 1 căsuță plus pariul. Dacă greșești, te întorci cu cât ai pariat. Pariază mult doar când știi cu adevărat.",
+  pause: "Pauză", quit: "Ieșire", paused: "Joc în pauză", pausedText: "Ceasul este oprit. Nu se pierde nimic.", resumeGame: "Continuă", quitText: "Asta încheie jocul pentru toți și nu poate fi anulat.", quitYes: "Da, închide jocul", quitNo: "Nu, continuăm",
+    betIntro: "Cum funcționează pariul: înainte să vezi variantele de răspuns, arăți cât de sigur ești pariind 1, 2 sau 3 căsuțe. Dacă răspunzi corect, avansezi 1 căsuță plus pariul. Dacă greșești, te întorci cu cât ai pariat. Pariază mult doar când știi cu adevărat.",
     betPrompt: "Cât de sigur ești? Pariază înainte să vezi variantele.", betN: "Pariază {n}",
   betRule: "Corect: avansezi 1 + pariul. Greșit: te întorci cât ai pariat.",
   passTo: "Dă tableta lui {name}", imReady: "Sunt {name}. Arată-mi.",
@@ -60,7 +61,7 @@ window.I18N.ro = {
   wins: "{name} ajunge la Iluminare și câștigă!", awards: "Premii",
   awardMind: "Cel mai bun cititor de gânduri", awardPredictable: "Cel mai previzibil", awardEnigma: "Enigma", awardOverconf: "Cel mai încrezut",
   awardAwkward: "Cel mai stângaci social", awardKnow: "Enciclopedie ambulantă", awardNone: "(nimeni nu se califică)",
-  newGame2: "Joacă din nou", confirmQuit: "Închei acest joc?", endGame: "Încheie jocul", close: "Închide",
+  newGame2: "Joacă din nou", confirmQuit: "Ești sigur?", endGame: "Încheie jocul", close: "Închide",
   finish: "Iluminare", start2: "Sala de așteptare a Comisiei de Etică",
   cardsLeft: "Cărți rămase până la repetare", resetDeck: "Resetează istoricul cărților",
   stuckBadge: "blocat", waitingBadge: "bezea", pickPlayer: "Alege un jucător",
@@ -72,6 +73,6 @@ window.I18N.ro = {
   infoShuffle: "Când tableta este oglindită pe un televizor, ceilalți ar putea vedea unde se atinge. Cu această opțiune, butoanele pentru răspunsuri private apar de fiecare dată în altă ordine.",
   infoTime: "După acest număr de minute, jocul declară câștigător pe cel mai avansat jucător. Poți accepta sau continua până la final. 0 = fără limită.",
   infoReset: "Jocul ține minte ce cărți ați văzut, ca să nu se repete până nu se termină pachetul (cam 5 jocuri). Acest buton șterge istoricul.",
-  infoPlayers: "Doi până la patru jucători. Fiecare alege un pion și un nume; jocul se adresează fiecăruia pe nume.",
+  infoPlayers: "Alege 2, 3 sau 4 jucători. Fiecare alege un pion și un nume; jocul se adresează fiecăruia pe nume.",
   infoSkip: "La cărțile Cunoaște-ți prietenii, fiecare jucător poate sări peste cel mult 2 cărți pe joc. Nimeni nu se mișcă, iar tura se încheie."
 };

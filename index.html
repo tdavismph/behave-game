@@ -71,7 +71,9 @@
   .wheelnum { font-size: 34px; font-weight: bold; fill: #fff; font-family: Georgia, serif; }
   #lastspin { text-align:center; font-size: 26px; font-weight: bold; min-height: 30px; }
   #timer { text-align:center; font-size: 16px; color:#6b5a45; }
-  #menubtn { margin-top:auto; }
+  #gamebtns { margin-top:auto; display:flex; gap:10px; position:relative; z-index:20; } #gamebtns .btn { flex:1; }
+  #overlay { position: fixed; inset: 0; background: rgba(20,14,8,.9); display:none; align-items:center; justify-content:center; z-index: 50; padding: 2vh 2vw; }
+  #overlay.open { display:flex; } #overlay .modalbox { max-width: 520px; text-align:center; padding: 24px; }
 
   /* board text */
   .regname { font-size: 26px; font-weight: bold; fill: #3b2c1c; font-family: Georgia, serif; }
@@ -137,9 +139,10 @@
       <div id="spinner"><svg viewBox="0 0 200 200"><g id="dial"></g><g id="wheel" style="transform-origin: 100px 100px"></g></svg><div id="spintext"></div></div>
       <div id="lastspin"></div>
       <div id="timer"></div>
-      <button class="btn small" id="menubtn">Menu</button>
+      <div id="gamebtns"><button class="btn small" id="pausebtn">Pause</button><button class="btn small" id="quitbtn">Quit</button></div>
     </div>
   </div>
+  <div id="overlay"><div id="overlaybox" class="modalbox"></div></div>
   <div id="modal"><div id="modalbox" class="modalbox"></div></div>
 
   <script src="js/i18n.js"></script>

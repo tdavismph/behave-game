@@ -50,6 +50,7 @@ window.I18N = {
     researchBtn: "What does research say?",
     hideResearch: "Hide research",
     // betting
+    pause: "Pause", quit: "Quit", paused: "Game paused", pausedText: "The clock is stopped. Nothing is lost.", resumeGame: "Resume", quitText: "This ends the game for everyone and cannot be undone.", quitYes: "Yes, quit the game", quitNo: "No, keep playing",
     betIntro: "How betting works: before you see the answer options, say how sure you are by betting 1, 2 or 3 squares. If you answer correctly you move forward 1 square plus your bet. If you answer wrongly you move back by your bet. Bet high only when you really know.",
     betPrompt: "How confident are you? Bet before you see the options.",
     betN: "Bet {n}",
@@ -138,7 +139,7 @@ window.I18N = {
     awardKnow: "Walking Textbook",
     awardNone: "(nobody qualified)",
     newGame2: "Play again",
-    confirmQuit: "End this game?",
+    confirmQuit: "Are you sure?",
     endGame: "End game",
     close: "Close",
     finish: "Enlightenment",
@@ -156,7 +157,7 @@ window.I18N = {
     infoShuffle: "When the tablet is mirrored to a TV, others could see where a finger taps. With this on, the buttons for private answers appear in a different random order each time, so the position gives nothing away.",
     infoTime: "When this many minutes have passed, the game names the player furthest along as the winner. You can accept that or keep playing to the finish. Set 0 for no time limit.",
     infoReset: "The game remembers which cards you have seen, so cards do not repeat until the deck runs out (about 5 games). This button forgets that history so all cards can come up again.",
-    infoPlayers: "Two to four players. Each player picks a pawn and a name; the game addresses players by name.",
+    infoPlayers: "Choose 2, 3 or 4 players. Each player picks a pawn and a name; the game addresses players by name.",
     infoSkip: "On Know Your Friends cards, each player may skip up to 2 cards per game. Nobody moves and the turn ends."
   }
 };

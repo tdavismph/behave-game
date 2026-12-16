@@ -108,13 +108,24 @@
   }
   // Card pictures live in images/cards/<card id>.jpg. Faux Pas cards always try one;
   // other cards only when they carry img:true (or an explicit file name).
-  function cardImg(card) {
+  function cardImg(card, subject) {
     let file = null;
     if (typeof card.img === "string") file = card.img.replace(/\.png$/, ".jpg");
     else if (card.img || card.t === "X") file = card.id + ".jpg";
-    if (!file) return "";
     // Knowledge cards get a small picture on the right with the question wrapping round it
-    return `<div class="cardimg${card.t === "K" ? " side" : ""}"><img src="images/cards/${file}?v=${IMG_V}" alt="" onerror="this.parentNode.remove()"></div>`;
+    if (file) return `<div class="cardimg${card.t === "K" ? " side" : ""}"><img src="images/cards/${file}?v=${IMG_V}" alt="" onerror="this.parentNode.remove()"></div>`;
+    // no photograph: a drawing for this card, or (Know Your Friends) the pawns being judged or a shared icon
+    const art = (window.CARD_ART || {})[card.id];
+    if (art) return `<div class="cardimg side art">${art}</div>`;
+    if (card.t === "F" && S) {
+      if (card.fmt === "player" && subject != null) {
+        const others = S.players.map((p, k) => k).filter((k) => k !== subject);
+        return `<div class="cardimg side art pawnsart">${others.map((k) => pawnHtml(S.players[k], others.length > 2 ? 62 : 84)).join("")}</div>`;
+      }
+      const fa = (window.CARD_ART_FMT || {})[card.fmt === "scale" ? "scale" : "choice"];
+      if (fa && card.fmt !== "player") return `<div class="cardimg side art">${fa}</div>`;
+    }
+    return "";
   }
   let curExp = null; // experiment currently being played, for its picture
 
@@ -666,7 +677,7 @@
     const c = drawCard("F");
     if (!c) return;
     const mode = c.mode === "private" ? "private" : "group";
-    const qHtml = (who) => header("F", c.spice ? "🌶".repeat(c.spice) : "", c) + cardImg(c) +
+    const qHtml = (who) => header("F", c.spice ? "🌶".repeat(c.spice) : "", c) + cardImg(c, subject) +
       `<p class="subject">${t("subjectIs", { name: pname(subject) })}</p><p class="q">${esc(c.q)}</p>` +
       (c.fmt === "scale" ? `<p class="note">${t("scaleHint")}</p>` : "") + (who || "");
     const go = await show(qHtml(`<p>${t("subjectFirst", { name: pname(subject) })} ${mode === "group" ? t("groupPredict", { name: pname(subject) }) : t("privatePredict")}</p>`),
@@ -981,5 +992,5 @@
   });
   // exposed for testing
   window.__behave = { get state() { return S; }, render: () => { renderSteps(); renderPawns(); renderPanel(); },
-    test: { K: (id) => { forceCard = id || null; return knowledgeCard(S.turn); }, F: () => friendsCard(S.turn), X: () => fauxPasCard(S.turn), E: (k) => experiment(S.turn, k) }, settings, t, drawCard: (ty) => drawCard(ty) };
+    test: { K: (id) => { forceCard = id || null; return knowledgeCard(S.turn); }, F: (id) => { forceCard = id || null; return friendsCard(S.turn); }, X: () => fauxPasCard(S.turn), E: (k) => experiment(S.turn, k) }, settings, t, drawCard: (ty) => drawCard(ty) };
 })();

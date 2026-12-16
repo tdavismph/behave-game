@@ -944,8 +944,7 @@
       ["awardPredictable", predictable, pct],
       ["awardEnigma", enigma, pct],
       ["awardKnow", best((p) => p.stats.kRight, (p) => p.stats.kTotal > 0), (p) => `${p.stats.kRight}/${p.stats.kTotal}`],
-      ["awardOverconf", settings.betting ? best((p) => p.stats.betNet - p.stats.betSum, (p) => p.stats.betSum > 0, true) : null, (p) => `${t("betFigure", { bet: p.stats.betSum, net: (p.stats.betNet > 0 ? "+" : "") + p.stats.betNet })}`],
-      ["awardAwkward", best((p) => p.stats.faux, (p) => p.stats.faux > 0), (p) => `${p.stats.faux}`]
+      ["awardOverconf", settings.betting ? best((p) => p.stats.betNet - p.stats.betSum, (p) => p.stats.betSum > 0, true) : null, (p) => `${t("betFigure", { bet: p.stats.betSum, net: (p.stats.betNet > 0 ? "+" : "") + p.stats.betNet })}`]
     ].filter((a) => a[0] !== "awardOverconf" || settings.betting);
     const awardRow = (a, k) => `<tr><td>${t(a[0])} <span class="info" data-toggle="#aw${k}" role="button" aria-label="info">i</span>
         <div id="aw${k}" class="infotext hidden">${t(a[0] + "Info")}</div></td>

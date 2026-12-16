@@ -36,7 +36,7 @@ window.CARDS = [
 { id:"k009", t:"K", img:true, q:"People who assembled IKEA boxes themselves were willing to pay how much compared with people given pre-assembled boxes?",
   opts:["About 63% more","The same","Less, because of the effort","Ten times more"], a:0,
   exp:"The IKEA effect: labour leads to love, as long as the task is completed.", src:"Norton, Mochon & Ariely (2012)" },
-{ id:"k010", t:"K", q:"What is the 'Ben Franklin effect'?",
+{ id:"k010", t:"K", img:true, q:"What is the 'Ben Franklin effect'?",
   opts:["People come to like you more after doing you a favour","People trust bald men more","Early risers earn more","Flying a kite in a storm increases risk-taking"], a:0,
   exp:"Franklin reported winning over a rival by borrowing a rare book. Jecker and Landy (1969) found a similar effect experimentally.", src:"Jecker & Landy (1969)" },
 { id:"k011", t:"K", img:true, q:"In the 'pratfall effect' study, a highly competent quiz contestant spilled coffee over himself. How did listeners rate him afterwards?",

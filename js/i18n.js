@@ -38,7 +38,7 @@ window.I18N = {
     typeX: "Faux Pas",
     typeE: "Experiment",
     skip: "Skip card (no penalty)",
-    skipLeft: "Skip and draw another card ({n} skips left)",
+    skipLeft: "Skip and draw another card (skips left: {n})",
     continue: "Continue",
     correct: "Correct.",
     wrong: "Incorrect.",

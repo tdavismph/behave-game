@@ -270,5 +270,5 @@ window.CARDS.push(
 { id:"x024", t:"X", back:2, img:"x024.png", q:"You nodded off in a meeting and woke up agreeing to lead the new project." },
 { id:"x025", t:"X", back:1, img:"x025.png", q:"You gave a fake name to the barista as a joke. Now you are 'Gerald' at that café forever." },
 { id:"x026", t:"X", back:2, img:"x026.png", q:"You answered your phone in a cinema, loudly. It was a robocall about your car's warranty." },
-{ id:"x027", t:"X", back:2, img:"x027.png", q:"At a job interview in Switzerland you greeted the interviewer with three kisses." }
+{ id:"x027", t:"X", back:2, img:"x027.png", q:"At a job interview in Switzerland you greeted the interviewer with a kiss on the cheek. Cheek kisses are for friends and family. At a first meeting, the Swiss shake hands." }
 );

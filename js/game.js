@@ -875,9 +875,9 @@
     const name = pname(i);
     if (kind === "ultimatum") {
       const o = await pickOther(i, t("ultTitle"), t("ultText", { name }));
-      const offer = await show(header("E", t("ultTitle")) + `<p>${t("ultOffer", { other: pname(o) })}</p>`,
+      const offer = await show(header("E", t("ultTitle")) + `<p>${t("ultText", { name })}</p><p class="q2">${name}: ${t("ultOffer", { other: pname(o) })}</p>`,
         [0, 1, 2, 3, 4].map((v) => ({ label: String(v), value: v })));
-      const acc = await show(header("E", t("ultTitle")) + `<p>${t("ultRespond", { other: pname(o), name, n: offer, k: 4 - offer })}</p>`,
+      const acc = await show(header("E", t("ultTitle")) + `<p>${t("ultText", { name })}</p><p class="q2">${t("ultRespond", { other: pname(o), name, n: offer, k: 4 - offer })}</p>`,
         [{ label: t("accept2"), value: true, cls: "primary" }, { label: t("refuse"), value: false }]);
       const summary = acc ? await applyMoves([{ i, n: 4 - offer }, { i: o, n: offer }]) : t("noMove");
       await ok(header("E", t("ultTitle")) + `<p class="moves">${summary}</p>` + researchBlock(t("ultResearch")));

@@ -5,10 +5,10 @@
 // shown with an "i" at the end of the question).
 window.GLOSSARY = {
   prospect: {
-    en: { n: "Prospect theory", d: "Kahneman and Tversky's account of how people really choose when outcomes are uncertain. People judge outcomes as gains or losses from where they stand now, and do not weigh the two equally.", m: ["prospect theory"] },
-    es: { n: "Teoría de las perspectivas", d: "Explicación de Kahneman y Tversky de cómo elige la gente en la práctica cuando el resultado es incierto. Las personas juzgan los resultados como ganancias o pérdidas respecto a su situación actual y no dan el mismo peso a unas y otras.", m: ["teoría de las perspectivas"] },
-    de: { n: "Prospect-Theorie", d: "Kahnemans und Tverskys Beschreibung, wie Menschen tatsächlich entscheiden, wenn das Ergebnis unsicher ist. Ergebnisse werden als Gewinne oder Verluste gegenüber dem jetzigen Stand bewertet, und beide werden nicht gleich gewichtet.", m: ["Prospect-Theorie"] },
-    ro: { n: "Teoria prospectului", d: "Explicația lui Kahneman și Tversky despre cum aleg oamenii în realitate când rezultatul este nesigur. Oamenii judecă rezultatele drept câștiguri sau pierderi față de situația lor actuală și nu le cântăresc la fel.", m: ["teoriei prospectului"] } },
+    en: { n: "Prospect theory", d: "Kahneman and Tversky's account of how people really choose when outcomes are uncertain. People judge outcomes as gains or losses from where they stand now.", m: ["prospect theory"] },
+    es: { n: "Teoría de las perspectivas", d: "Explicación de Kahneman y Tversky de cómo elige la gente en la práctica cuando el resultado es incierto. Las personas juzgan los resultados como ganancias o pérdidas respecto a su situación actual.", m: ["teoría de las perspectivas"] },
+    de: { n: "Prospect-Theorie", d: "Kahnemans und Tverskys Beschreibung, wie Menschen tatsächlich entscheiden, wenn das Ergebnis unsicher ist. Ergebnisse werden als Gewinne oder Verluste gegenüber dem jetzigen Stand bewertet.", m: ["Prospect-Theorie"] },
+    ro: { n: "Teoria prospectului", d: "Explicația lui Kahneman și Tversky despre cum aleg oamenii în realitate când rezultatul este nesigur. Oamenii judecă rezultatele drept câștiguri sau pierderi față de situația lor actuală.", m: ["teoriei prospectului"] } },
   pratfall: {
     en: { n: "Pratfall", d: "A clumsy fall or an embarrassing blunder in front of other people.", m: ["pratfall effect", "pratfall"] },
     es: { n: "Pratfall", d: "Palabra inglesa para una caída torpe o una metedura de pata delante de otras personas.", m: ["efecto pratfall"] },

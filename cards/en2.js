@@ -35,7 +35,7 @@ window.CARDS.push(
   opts:["He wore a guard's uniform","He smiled","He said please twice","He was tall"], a:0,
   exp:"Authority cues such as uniforms increase compliance, even with irrelevant requests.", src:"Bickman (1974)" },
 { id:"k093", t:"K", q:"Cialdini used Tupperware home parties as his classic example of which principle of influence?",
-  opts:["Liking (buying from a friend)","Scarcity","Authority","Reciprocity only"], a:0,
+  opts:["Liking","Scarcity","Authority","Reciprocity only"], a:0,
   exp:"Guests buy partly because the host is their friend.", src:"Cialdini (1984), Influence" },
 { id:"k094", t:"K", q:"Students agreed to take part in a study, and only then learned it started at 7 a.m. Compared with students told the time first, they were:",
   opts:["More likely to agree and to show up","Less likely to show up","Equally likely","Likely to complain to the dean"], a:0,

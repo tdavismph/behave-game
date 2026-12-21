@@ -79,7 +79,7 @@
   #nag.fadein { animation: nagfade 1.6s ease-in; } @keyframes nagfade { from { opacity:0; } to { opacity:1; } }
   #lastspin { text-align:center; font-size: 26px; font-weight: bold; min-height: 30px; }
   #timer { text-align:center; font-size: 16px; color:#6b5a45; }
-  #gamebtns { margin-top:auto; display:flex; gap:10px; position:relative; z-index:20; } #gamebtns .btn { flex:1; } #gamebtns #mutebtn { flex:0 0 auto; padding-left:12px; padding-right:12px; }
+  #gamebtns { margin-top:auto; display:flex; gap:10px; position:relative; z-index:5; } #gamebtns .btn { flex:1; } #gamebtns #mutebtn { flex:0 0 auto; padding-left:12px; padding-right:12px; }
   #fireworks { position:fixed; inset:0; width:100%; height:100%; pointer-events:none; z-index:60; }
   #overlay { position: fixed; inset: 0; background: rgba(20,14,8,.9); display:none; align-items:center; justify-content:center; z-index: 50; padding: 2vh 2vw; }
   #overlay.open { display:flex; } #overlay .modalbox { max-width: 520px; text-align:center; padding: 24px; }
@@ -99,7 +99,7 @@
   /* modal */
   #modal { position: fixed; inset: 0; background: rgba(20,14,8,.72); display:none; align-items:center; justify-content:center; z-index: 10; padding: 2vh 2vw; }
   #modal.open { display:flex; }
-  .modalbox { background: var(--paper); border-radius: 18px; width: min(880px, 96vw); max-height: 96vh; overflow:auto; padding: 0 24px 22px; box-shadow: 0 10px 40px rgba(0,0,0,.5); }
+  .modalbox { background: var(--paper); border-radius: 18px; width: min(880px, 96vw); max-height: 96vh; max-height: 96dvh; overflow:auto; padding: 0 24px 22px; box-shadow: 0 10px 40px rgba(0,0,0,.5); }
   .modalbox.wide { width: min(1000px, 96vw); }
   .modalbox > *:first-child:not(.cardhead) { margin-top: 22px; }
   .cardhead { margin: 0 -24px 14px; padding: 12px 24px; color:#fff; font-size: 20px; font-weight:bold; letter-spacing: 1px; text-transform: uppercase; border-radius: 18px 18px 0 0; }
